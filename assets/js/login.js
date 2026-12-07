@@ -1,7 +1,7 @@
 // شاشة الدخول الموحدة
-import { signIn, registerCustomer, currentProfile, roleHome, usingFirebase, DEMO_ACCOUNTS, ROLES } from './data.js?v=4';
-import { CART_ICON } from './icons.js?v=4';
-import { getSettings } from './data.js?v=4';
+import { signIn, registerCustomer, currentProfile, roleHome, usingFirebase, DEMO_ACCOUNTS, ROLES } from './data.js?v=5';
+import { CART_ICON } from './icons.js?v=5';
+import { getSettings } from './data.js?v=5';
 
 const $ = (s) => document.querySelector(s);
 $('#brandIcon').innerHTML = CART_ICON;

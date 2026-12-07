@@ -1,6 +1,6 @@
 // طبقة الداتا + الدخول: Firebase لو متظبط، وإلا وضع تجريبي محلي على المتصفح.
-import { firebaseConfig } from './firebase-config.js?v=4';
-import { generateBarcode } from './barcode.js?v=4';
+import { firebaseConfig } from './firebase-config.js?v=5';
+import { generateBarcode } from './barcode.js?v=5';
 
 export const usingFirebase = !!firebaseConfig.apiKey;
 const LS = 'souq_v2';
@@ -120,8 +120,10 @@ export async function registerCustomer({ name, email, password }) {
   const { auth, authMod, db, fsMod } = await fb();
   const cred = await authMod.createUserWithEmailAndPassword(auth, email, password);
   await authMod.updateProfile(cred.user, { displayName: name });
-  await fsMod.setDoc(fsMod.doc(db, 'users', cred.user.uid), { name, email, role: 'customer', createdAt: Date.now() });
-  return { uid: cred.user.uid, email, name, role: 'customer' };
+  // إيميل صاحب المتجر بياخد صلاحية مدير تلقائيًا، وأي حد تاني عميل
+  const role = email === OWNER_EMAIL ? 'admin' : 'customer';
+  await fsMod.setDoc(fsMod.doc(db, 'users', cred.user.uid), { name, email, role, createdAt: Date.now() });
+  return { uid: cred.user.uid, email, name, role };
 }
 
 export async function signOut() {
