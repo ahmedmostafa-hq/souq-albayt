@@ -10,6 +10,7 @@ import { printLabel, barcodeSVG } from './barcode.js?v=9';
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
+const imgSrc = (x) => (x && x.image) ? x.image : `assets/img/products/${x.barcode}.jpg`;
 let me = null, products = [], orders = [], returns = [], users = [], settings = {};
 const CART_KEY = 'souq_pos_cart';
 let posCart = {};
@@ -129,6 +130,7 @@ function renderPOS() {
   const rows = products.filter(p => p.active !== false && Number(p.stock) > 0)
     .filter(p => !q || (p.name + ' ' + (p.barcode || '')).includes(q)).slice(0, 40);
   $('#posList').innerHTML = rows.map(p => `<button class="pos-tile" data-pos="${p.id}" type="button">
+      <span class="timgwrap"><img class="timg" src="${imgSrc(p)}" alt="" loading="lazy" onerror="this.classList.add('miss')"><span class="tico">${catIcon(p.category, 22)}</span></span>
       <span class="n">${p.name}</span>
       <span class="p">${money(p.price)}</span>
       <span class="s">${p.byWeight ? 'بالـ' + p.unit : p.unit} · متبقي ${p.stock}</span>
@@ -262,7 +264,7 @@ function renderInventory() {
   const q = ($('#invSearch').value || '').trim();
   const rows = products.filter(p => !q || (p.name + ' ' + (p.barcode || '')).includes(q));
   $('#invBody').innerHTML = rows.map(p => `<tr>
-    <td><b>${p.name}</b><div class="muted small">${p.category} · ${p.byWeight ? 'بالـ' + p.unit : p.unit}</div></td>
+    <td><div class="cellprod"><img class="thumb" src="${imgSrc(p)}" alt="" loading="lazy" onerror="this.classList.add('miss')"><span><b>${p.name}</b><div class="muted small">${p.category} · ${p.byWeight ? 'بالـ' + p.unit : p.unit}</div></span></div></td>
     <td class="muted small">${p.barcode || '—'}</td>
     <td><span class="tag ${Number(p.stock) <= Number(settings.lowStockThreshold || 10) ? 'low' : 'ok'}">${p.stock} ${p.unit}</span></td>
     <td style="white-space:nowrap">
@@ -314,7 +316,7 @@ function renderProducts() {
   const rows = products.filter(p => !q || (p.name + ' ' + (p.barcode || '') + ' ' + p.category).includes(q));
   $('#seedBtn').hidden = products.length > 0;
   $('#prodBody').innerHTML = rows.map(p => `<tr>
-    <td><b>${p.name}</b><div class="muted small">${p.byWeight ? 'بالـ' + p.unit : p.unit}</div></td>
+    <td><div class="cellprod"><img class="thumb" src="${imgSrc(p)}" alt="" loading="lazy" onerror="this.classList.add('miss')"><span><b>${p.name}</b><div class="muted small">${p.byWeight ? 'بالـ' + p.unit : p.unit}</div></span></div></td>
     <td>${p.category}</td><td>${money(p.price)}</td><td>${p.stock}</td>
     <td class="muted small">${p.barcode || '—'}${p.unitsPerCarton ? `<div>كرتونة: ${p.unitsPerCarton} ${p.unit}</div>` : ''}</td>
     <td style="white-space:nowrap">

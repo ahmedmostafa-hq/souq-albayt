@@ -21,6 +21,8 @@ function renderChips() {
   $('#chips').querySelectorAll('[data-c]').forEach(b => b.onclick = () => { activeCat = b.dataset.c; renderChips(); render(); });
 }
 
+const imgSrc = (p) => (p && p.image) ? p.image : `assets/img/products/${p.barcode}.jpg`;
+
 function render() {
   const q = term.trim();
   let rows = products.filter(p => activeCat === 'الكل' || p.category === activeCat);
@@ -29,7 +31,7 @@ function render() {
   $('#products').innerHTML = rows.map(p => {
     const out = Number(p.stock) <= 0;
     return `<article class="prod">
-      <div class="ico">${catIcon(p.category, 30)}</div>
+      <div class="ico">${catIcon(p.category, 26)}<img class="pimg" src="${imgSrc(p)}" alt="${p.name}" loading="lazy" onerror="this.classList.add('miss')"></div>
       <div class="nm">${p.name}</div>
       <div class="un">${p.category} · ${p.byWeight ? 'بالـ' + p.unit : p.unit}</div>
       <div class="row"><span class="pr">${money(p.price)}</span>
