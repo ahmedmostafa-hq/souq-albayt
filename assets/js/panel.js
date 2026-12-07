@@ -4,9 +4,9 @@ import {
   listProducts, saveProduct, deleteProduct, adjustStock,
   placeOrder, listOrders, updateOrderStatus, listReturns, createReturn,
   listUsers, createStaff, getSettings, saveSettings, SEED_PRODUCTS
-} from './data.js?v=8';
-import { CART_ICON, catIcon } from './icons.js?v=8';
-import { printLabel, barcodeSVG } from './barcode.js?v=8';
+} from './data.js?v=9';
+import { CART_ICON, catIcon } from './icons.js?v=9';
+import { printLabel, barcodeSVG } from './barcode.js?v=9';
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];

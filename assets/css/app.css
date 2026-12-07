@@ -153,9 +153,10 @@ th{font-size:.82rem;color:var(--muted);background:#fafcfb;font-weight:700;white-
 
 /* خلفية صفحة الدخول */
 body.login-bg {
-  background: url('../img/login-bg.svg?v=8') center/cover no-repeat fixed, #eaf7ef;
+  background: url('../img/login-bg.svg?v=9') center/cover no-repeat fixed, #eaf7ef;
   min-height: 100vh;
 }
+body.login-bg .auth { background: transparent; }
 body.login-bg .auth-card, body.login-bg .card.login {
   background: rgba(255,255,255,0.94);
   backdrop-filter: blur(6px);
