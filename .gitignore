@@ -4,3 +4,5 @@ node_modules/
 .firebase/
 *.log
 patch_ui.py
+.watch-key
+.orders-check
