@@ -101,7 +101,7 @@ create table if not exists public.return_items (
 
 create table if not exists public.settings (
   id text primary key default 'store',
-  store_name text default 'سوق البيت',
+  store_name text default 'متجر تيست',
   tagline text default 'بقالة وسوبر ماركت — توصيل لحد باب البيت',
   phone text default '',
   address text default 'القاهرة، مصر',
