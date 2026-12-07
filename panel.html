@@ -58,6 +58,7 @@
     <section class="pane" id="pane-inventory">
       <div class="pagehead"><div><h2>جرد</h2><p class="sub">المخزون الحالي وتعديل سريع</p></div></div>
       <div id="suggWrap" hidden></div>
+      <div id="stHint" hidden></div>
       <div class="searchbar"><input id="invSearch" placeholder="بحث بالاسم أو الباركود"></div>
       <div class="tablewrap">
         <table><thead><tr><th>المنتج</th><th>الباركود</th><th>المخزون</th><th>تعديل سريع</th></tr></thead>
@@ -78,6 +79,25 @@
       <div class="tablewrap">
         <table><thead><tr><th>المنتج</th><th>القسم</th><th>السعر</th><th>المخزون</th><th>الباركود</th><th></th></tr></thead>
         <tbody id="prodBody"></tbody></table>
+      </div>
+    </section>
+
+    <!-- منتجات مقترحة -->
+    <section class="pane" id="pane-starter">
+      <div class="pagehead">
+        <div><h2>منتجات مقترحة</h2><p class="sub">أصناف شائعة في السوبر ماركت — دوس إضافة وكمّل السعر والصورة</p></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <input id="stSearch" placeholder="بحث بالاسم" style="max-width:240px">
+          <select id="stCat" style="max-width:200px"></select>
+        </div>
+      </div>
+      <div class="card" style="margin-bottom:12px">
+        <div class="small" id="stCount" style="font-weight:700"></div>
+        <div class="small muted">الأسعار متوسطات من محلات سوبر ماركت في مصر (نومبيو، تحديث 6/12/2026). أي صنف عليه «راجع» يبقى سعره مش مضمون — ظبطه قبل ما تبيعه.</div>
+      </div>
+      <div class="tablewrap">
+        <table><thead><tr><th>المنتج</th><th>القسم</th><th>الوحدة</th><th>السعر المقترح</th><th></th></tr></thead>
+        <tbody id="starterBody"></tbody></table>
       </div>
     </section>
 
@@ -241,6 +261,6 @@
 </div>
 
 <div class="toast" id="toast" hidden></div>
-<script type="module" src="assets/js/panel-9.js"></script>
+<script type="module" src="assets/js/panel-10.js"></script>
 </body>
 </html>
