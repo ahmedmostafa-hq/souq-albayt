@@ -416,3 +416,10 @@ body.login-bg .auth-card{
   body{background:#fff}
   .card,.tablewrap{box-shadow:none}
 }
+
+/* اقتراحات الجرد */
+.sugg{display:flex;align-items:flex-start;gap:12px;padding:14px 0;border-bottom:1px dashed var(--line)}
+.sugg:last-child{border-bottom:0}
+.sugg-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.sugg-main b{font-size:.98rem}
+.sugg .tag{align-self:flex-start}

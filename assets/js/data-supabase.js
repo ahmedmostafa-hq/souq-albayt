@@ -477,3 +477,28 @@ export const SEED_PRODUCTS = () => SEED.map(s => ({
 }));
 
 export { defaultSettings, generateBarcode };
+
+/* ------------------------------ الاقتراحات ------------------------------ */
+export async function listSuggestions() {
+  if (!usingFirebase) return [];
+  const rows = await rest('suggestions?select=*&seen_at=is.null&order=created_at.desc');
+  return rows || [];
+}
+
+export async function markSuggestionSeen(id) {
+  if (!usingFirebase) return;
+  await rest('suggestions?id=eq.' + encodeURIComponent(id), {
+    method: 'PATCH', body: { seen_at: new Date().toISOString() }, prefer: 'return=minimal'
+  });
+}
+
+export async function purgeSeenSuggestions() {
+  if (!usingFirebase) return;
+  const cut = new Date(Date.now() - 2 * 86400000).toISOString();
+  await rest('suggestions?seen_at=lt.' + encodeURIComponent(cut), { method: 'DELETE', prefer: 'return=minimal' });
+}
+
+export async function addSuggestion(s) {
+  if (!usingFirebase) return;
+  await rest('suggestions', { method: 'POST', body: s, prefer: 'return=minimal' });
+}
