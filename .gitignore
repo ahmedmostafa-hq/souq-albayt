@@ -7,3 +7,9 @@ patch_ui.py
 .watch-key
 .orders-check
 .dump-key
+tools/
+supabase/
+README.md
+firestore.rules
+firestore.indexes.json
+firebase.json
