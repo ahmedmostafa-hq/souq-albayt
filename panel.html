@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#0f7a4f">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/app.css?v=3">
+<link rel="stylesheet" href="assets/css/app.css?v=4">
 </head>
 <body>
 
@@ -22,6 +22,7 @@
   </div>
 </div>
 <div class="tabbar" id="tabbar"></div>
+<div class="wrap" id="identityWarnWrap" hidden><div class="card" id="identityWarn" style="border:2px solid #b45309;background:#fff7ed"></div></div>
 
 <div class="wrap">
 
@@ -35,7 +36,7 @@
   <!-- البيع -->
   <section class="pane" id="pane-pos">
     <div class="searchbar">
-      <input id="posSearch" placeholder="امسح الباركود أو اكتب اسم المنتج ثم Enter">
+      <input id="posSearch" placeholder="امسح الباركود أو باركود الكرتونة أو اكتب الاسم ثم Enter">
     </div>
     <div class="pos-grid" id="posList"></div>
     <div class="card" style="margin-top:14px">
@@ -183,6 +184,8 @@
       <div class="field"><label>سعر التكلفة</label><input name="cost" type="number" min="0" step="0.5"></div>
       <div class="field"><label>المخزون الحالي</label><input name="stock" type="number" min="0" step="0.001" required></div>
       <div class="field"><label>الباركود (سيبه فاضي والنظام يولد واحد)</label><input name="barcode"></div>
+      <div class="field"><label>عدد الوحدات في الكرتونة (مثال: 24)</label><input name="unitsPerCarton" type="number" min="0" step="1" placeholder="0 = مفيش كرتونة"></div>
+      <div class="field"><label>باركود الكرتونة (سيبه فاضي والنظام يولد واحد)</label><input name="cartonBarcode"></div>
       <div class="field"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="byWeight" style="width:auto"> بيتباع بالوزن/اللتر (كيلو، جرام، لتر)</label></div>
       <button class="btn btn-primary btn-block btn-xl" type="submit">حفظ</button>
     </form>
@@ -230,6 +233,6 @@
 </div>
 
 <div class="toast" id="toast" hidden></div>
-<script type="module" src="assets/js/panel.js?v=3"></script>
+<script type="module" src="assets/js/panel.js?v=4"></script>
 </body>
 </html>

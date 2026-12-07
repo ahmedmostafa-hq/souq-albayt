@@ -1,6 +1,6 @@
 // طبقة الداتا + الدخول: Firebase لو متظبط، وإلا وضع تجريبي محلي على المتصفح.
-import { firebaseConfig } from './firebase-config.js?v=3';
-import { generateBarcode } from './barcode.js?v=3';
+import { firebaseConfig } from './firebase-config.js?v=4';
+import { generateBarcode } from './barcode.js?v=4';
 
 export const usingFirebase = !!firebaseConfig.apiKey;
 const LS = 'souq_v2';
@@ -171,10 +171,14 @@ export async function listProducts({ activeOnly = false } = {}) {
 }
 
 export async function saveProduct(p) {
+  const barcode = p.barcode || generateBarcode();
+  const upc = Math.max(0, Math.floor(Number(p.unitsPerCarton) || 0));
   const data = {
     name: p.name, category: p.category || 'عام', price: Number(p.price) || 0, cost: Number(p.cost) || 0,
     stock: Number(p.stock) || 0, unit: p.unit || 'قطعة', byWeight: !!p.byWeight,
-    barcode: p.barcode || generateBarcode(), active: p.active !== false
+    barcode, active: p.active !== false,
+    unitsPerCarton: upc,
+    cartonBarcode: String(p.cartonBarcode || '').trim() || (upc > 0 ? barcode + 'C' : '')
   };
   if (!usingFirebase) {
     const d = lsRead();
@@ -412,8 +416,13 @@ export async function saveSettings(s) {
   return true;
 }
 
+const SEED_CARTONS = {
+  'أرز مصري فاخر': 10, 'سكر أبيض': 10, 'مياه معدنية 1.5 لتر': 12, 'بيبسي 1 لتر': 12,
+  'شيبسي كبير': 24, 'لبن جهينة': 12, 'مكرونة اسباجتي 400 جم': 20
+};
 export const SEED_PRODUCTS = () => SEED.map(s => ({
-  name: s[0], category: s[1], price: s[2], cost: s[3], stock: s[4], unit: s[5], byWeight: s[6], barcode: '', active: true
+  name: s[0], category: s[1], price: s[2], cost: s[3], stock: s[4], unit: s[5], byWeight: s[6], barcode: '', active: true,
+  unitsPerCarton: SEED_CARTONS[s[0]] || 0
 }));
 
 export { defaultSettings, generateBarcode };

@@ -4,14 +4,17 @@ import {
   listProducts, saveProduct, deleteProduct, adjustStock,
   placeOrder, listOrders, updateOrderStatus, listReturns, createReturn,
   listUsers, createStaff, getSettings, saveSettings, SEED_PRODUCTS
-} from './data.js?v=3';
-import { CART_ICON, catIcon } from './icons.js?v=3';
-import { printLabel, barcodeSVG } from './barcode.js?v=3';
+} from './data.js?v=4';
+import { CART_ICON, catIcon } from './icons.js?v=4';
+import { printLabel, barcodeSVG } from './barcode.js?v=4';
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
 let me = null, products = [], orders = [], returns = [], users = [], settings = {};
+const CART_KEY = 'souq_pos_cart';
 let posCart = {};
+try { posCart = JSON.parse(localStorage.getItem(CART_KEY) || '{}') || {}; } catch (e) { posCart = {}; }
+const saveCart = () => { try { localStorage.setItem(CART_KEY, JSON.stringify(posCart)); } catch (e) {} };
 let pendingWeight = null;   // المنتج اللي بنسأل على كميته
 let stockTarget = null;
 let retTarget = null;
@@ -50,8 +53,25 @@ async function boot() {
 
   buildTabs();
   await reload();
+  // الفاتورة المعلقة: نشيل بس اللي اتشال من المنتجات، والباقي يفضل زي ما هو لو الصفحة اتعملها ريفريش
+  posCart = Object.fromEntries(Object.entries(posCart).filter(([id]) => products.some(p => p.id === id && p.active !== false)));
+  saveCart();
+  checkCashierIdentity();
   const start = (location.hash || '').replace('#', '');
   activate(TABS.some(t => t.id === start && t.roles.includes(me.role)) ? start : TABS.find(t => t.roles.includes(me.role)).id);
+}
+
+function checkCashierIdentity() {
+  const lastUid = localStorage.getItem('souq_last_staff');
+  const lastName = localStorage.getItem('souq_last_staff_name') || '';
+  const bar = $('#identityWarn');
+  if (lastUid && lastUid !== me.uid && bar) {
+    $('#identityWarnWrap').hidden = false;
+    bar.innerHTML = `انت داخل بحساب <b>${me.name}</b>${lastName ? ' — آخر واحد استخدم الجهاز كان <b>' + lastName + '</b>' : ''}.<br>لو ده مش حسابك، اقفل الجلسة وسجّل بحسابك عشان الفواتير تتحسب لصاحبها الصح. <button class="btn btn-sm btn-danger" id="identityOut" type="button">تسجيل خروج</button>`;
+    $('#identityOut').onclick = async () => { await signOut(); location.replace('index.html'); };
+  }
+  localStorage.setItem('souq_last_staff', me.uid);
+  localStorage.setItem('souq_last_staff_name', me.name);
 }
 
 function buildTabs() {
@@ -151,24 +171,52 @@ function pickProduct(id) {
 }
 function changeQty(id, qty) {
   const p = products.find(x => x.id === id);
-  qty = Math.round(qty * 100) / 100;
+  if (!p) return;
+  qty = Math.round(qty * 1000) / 1000;
+  if (qty > 0 && Number(p.stock) <= 0) { toast('«' + p.name + '» خلص من المخزن — مش هينفع يتباع'); return; }
   if (qty <= 0) delete posCart[id];
-  else if (p && qty > Number(p.stock) + 0.0001) { toast('الكمية المتاحة ' + p.stock + ' ' + p.unit); return; }
+  else if (qty > Number(p.stock) + 0.0001) { toast('الكمية المتاحة ' + p.stock + ' ' + p.unit); return; }
   else posCart[id] = qty;
+  saveCart();
   renderPOS();
 }
 
+let lastScan = { code: '', at: 0 };
+function handleScan(raw) {
+  const q = String(raw || '').trim();
+  if (!q) return false;
+  const now = Date.now();
+  if (q === lastScan.code && now - lastScan.at < 1200) return true; // مسحة مكررة بالغلط
+  lastScan = { code: q, at: now };
+  const carton = products.find(p => p.cartonBarcode && String(p.cartonBarcode) === q);
+  if (carton) {
+    const n = Number(carton.unitsPerCarton) || 0;
+    if (!n) { toast('الكرتونة دي ملها عدد وحدات — عدّل المنتج'); return true; }
+    const before = posCart[carton.id] || 0;
+    changeQty(carton.id, before + n);
+    if ((posCart[carton.id] || 0) > before) toast('كرتونة ' + carton.name + ' = ' + n + ' ' + carton.unit);
+    return true;
+  }
+  const exact = products.find(p => String(p.barcode) === q);
+  if (exact) {
+    if (Number(exact.stock) <= 0) { toast('«' + exact.name + '» خلص من المخزن'); return true; }
+    pickProduct(exact.id);
+    return true;
+  }
+  const byName = products.find(p => p.active !== false && p.name.includes(q) && Number(p.stock) > 0);
+  if (byName) { pickProduct(byName.id); return true; }
+  return false;
+}
 $('#posSearch').addEventListener('keydown', (e) => {
   if (e.key !== 'Enter') return;
   e.preventDefault();
   const q = e.target.value.trim();
   if (!q) return;
-  const hit = products.find(p => String(p.barcode) === q) || products.find(p => p.name.includes(q) && Number(p.stock) > 0);
-  if (hit) { pickProduct(hit.id); e.target.value = ''; renderPOS(); }
-  else toast('مفيش منتج بالكود ده');
+  if (!handleScan(q)) toast('مفيش منتج بالكود ده');
+  e.target.value = ''; renderPOS();
 });
 $('#posSearch').oninput = renderPOS;
-$('#posClear').onclick = () => { posCart = {}; renderPOS(); };
+$('#posClear').onclick = () => { posCart = {}; saveCart(); renderPOS(); };
 $('#qtyCancel').onclick = () => { show('#qtyModal', false); pendingWeight = null; };
 $$('#qtyModal [data-q]').forEach(b => b.onclick = () => { $('#qtyInput').value = b.dataset.q; });
 $('#qtyAdd').onclick = () => {
@@ -182,16 +230,31 @@ $('#posPay').onclick = async () => {
   const items = cartItems().map(i => ({ productId: i.id, name: i.name, price: i.price, qty: i.qty, unit: i.unit }));
   if (!items.length) return;
   const btn = $('#posPay'); btn.disabled = true; btn.textContent = 'بنسجل...';
-  try {
-    const code = await placeOrder({
-      items, channel: 'pos', payment: 'cash', status: 'delivered',
-      customerName: 'عميل المحل', cashierUid: me.uid, cashierName: me.name
-    });
-    posCart = {};
+  let code = null, lastErr = null;
+  for (let attempt = 1; attempt <= 3 && !code; attempt++) {
+    try {
+      code = await placeOrder({
+        items, channel: 'pos', payment: 'cash', status: 'delivered',
+        customerName: 'عميل المحل', cashierUid: me.uid, cashierName: me.name
+      });
+    } catch (err) {
+      lastErr = err;
+      const txt = String((err && (err.code || err.message)) || '');
+      const retryable = !navigator.onLine || /network|offline|failed to fetch|unavailable|timeout/i.test(txt);
+      if (!retryable || attempt === 3) break;
+      btn.textContent = 'النت ضعيف — بنعيد المحاولة (' + attempt + ')';
+      await new Promise(r => setTimeout(r, 1000 * attempt));
+    }
+  }
+  if (code) {
+    posCart = {}; saveCart();
     await reload();
     toast('تم البيع — فاتورة ' + code);
-  } catch (err) { toast('مشكلة: ' + (err.message || 'حاول تاني')); }
-  finally { btn.disabled = false; btn.textContent = 'تحصيل'; }
+  } else {
+    // الفاتورة بتفضل زي ما هي عشان مايضيعش الشغل لو النت قطع
+    toast('مشكلة: ' + ((lastErr && (lastErr.message || lastErr.code)) || 'حاول تاني') + ' — الفاتورة محفوظة');
+  }
+  btn.disabled = false; btn.textContent = 'تحصيل';
 };
 
 /* ---------------- inventory ---------------- */
@@ -223,6 +286,20 @@ function renderInventory() {
   });
 }
 $('#invSearch').oninput = renderInventory;
+$('#invSearch').addEventListener('keydown', async (e) => {
+  if (e.key !== 'Enter') return;
+  e.preventDefault();
+  const q = e.target.value.trim();
+  if (!q) return;
+  const p = products.find(x => x.cartonBarcode && String(x.cartonBarcode) === q);
+  if (!p) { toast('الكود ده مش باركود كرتونة'); return; }
+  const n = Number(p.unitsPerCarton) || 0;
+  if (!n) { toast('المنتج ملوش عدد وحدات في الكرتونة'); return; }
+  await adjustStock(p.id, n);
+  e.target.value = '';
+  await reload();
+  toast('كرتونة ' + p.name + ' = ' + n + ' ' + p.unit + ' اتضافت للمخزن');
+});
 $('#stockCancel').onclick = () => { show('#stockModal', false); stockTarget = null; };
 $('#stockApply').onclick = async () => {
   if (!stockTarget) return;
@@ -239,9 +316,10 @@ function renderProducts() {
   $('#prodBody').innerHTML = rows.map(p => `<tr>
     <td><b>${p.name}</b><div class="muted small">${p.byWeight ? 'بالـ' + p.unit : p.unit}</div></td>
     <td>${p.category}</td><td>${money(p.price)}</td><td>${p.stock}</td>
-    <td class="muted small">${p.barcode || '—'}</td>
+    <td class="muted small">${p.barcode || '—'}${p.unitsPerCarton ? `<div>كرتونة: ${p.unitsPerCarton} ${p.unit}</div>` : ''}</td>
     <td style="white-space:nowrap">
       <button class="btn btn-sm" data-bc="${p.id}" type="button">طباعة باركود</button>
+      ${p.cartonBarcode ? `<button class="btn btn-sm" data-cbc="${p.id}" type="button">باركود الكرتونة</button>` : ''}
       <button class="btn btn-sm" data-edit="${p.id}" type="button">تعديل</button>
       <button class="btn btn-sm btn-danger" data-del="${p.id}" type="button">حذف</button>
     </td></tr>`).join('') || '<tr><td colspan="6" class="muted">مفيش نتائج</td></tr>';
@@ -250,6 +328,11 @@ function renderProducts() {
     const p = products.find(x => x.id === b.dataset.bc);
     if (!p.barcode) { toast('المنتج ملوش باركود — عدّله واحفظه والنظام هيولد واحد'); return; }
     printLabel(p.barcode, p.name, money(p.price));
+  });
+  $('#prodBody').querySelectorAll('[data-cbc]').forEach(b => b.onclick = () => {
+    const p = products.find(x => x.id === b.dataset.cbc);
+    if (!p || !p.cartonBarcode) return;
+    printLabel(p.cartonBarcode, 'كرتونة ' + p.name + ' (' + p.unitsPerCarton + ' ' + p.unit + ')', money(Number(p.price) * Number(p.unitsPerCarton)));
   });
   $('#prodBody').querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
     if (!confirm('تأكيد حذف المنتج؟')) return;
@@ -274,6 +357,7 @@ function openProd(id) {
     f.id.value = p.id; f.name.value = p.name; f.category.value = p.category || '';
     f.unit.value = p.unit || 'قطعة'; f.price.value = p.price; f.cost.value = p.cost || 0;
     f.stock.value = p.stock; f.barcode.value = p.barcode || ''; f.byWeight.checked = !!p.byWeight;
+    f.unitsPerCarton.value = p.unitsPerCarton || ''; f.cartonBarcode.value = p.cartonBarcode || '';
   }
   show('#prodModal', true);
 }
@@ -285,7 +369,8 @@ $('#prodForm').addEventListener('submit', async (e) => {
   const bc = await saveProduct({
     id: f.id.value || undefined, name: f.name.value, category: f.category.value, unit: f.unit.value,
     price: f.price.value, cost: f.cost.value, stock: f.stock.value, barcode: f.barcode.value.trim(),
-    byWeight: f.byWeight.checked, active: true
+    byWeight: f.byWeight.checked, active: true,
+    unitsPerCarton: f.unitsPerCarton.value, cartonBarcode: f.cartonBarcode.value.trim()
   });
   show('#prodModal', false);
   await reload();
