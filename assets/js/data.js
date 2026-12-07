@@ -1,6 +1,6 @@
 // طبقة الداتا + الدخول: Firebase لو متظبط، وإلا وضع تجريبي محلي على المتصفح.
-import { firebaseConfig } from './firebase-config.js';
-import { generateBarcode } from './barcode.js';
+import { firebaseConfig } from './firebase-config.js?v=3';
+import { generateBarcode } from './barcode.js?v=3';
 
 export const usingFirebase = !!firebaseConfig.apiKey;
 const LS = 'souq_v2';
