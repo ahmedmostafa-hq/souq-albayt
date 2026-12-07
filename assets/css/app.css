@@ -150,3 +150,17 @@ th{font-size:.82rem;color:var(--muted);background:#fafcfb;font-weight:700;white-
   .grid{grid-template-columns:1fr 1fr}
 }
 @media print{ .no-print{display:none} }
+
+/* خلفية صفحة الدخول */
+body.login-bg {
+  background: url('../img/login-bg.svg') center/cover no-repeat fixed, #eaf7ef;
+  min-height: 100vh;
+}
+body.login-bg .auth-card, body.login-bg .card.login {
+  background: rgba(255,255,255,0.94);
+  backdrop-filter: blur(6px);
+  box-shadow: 0 18px 50px rgba(15,60,40,0.18);
+}
+@media (max-width: 640px) {
+  body.login-bg { background-attachment: scroll; }
+}

@@ -1,6 +1,6 @@
 // طبقة الداتا + الدخول: Supabase لو متظبط، وإلا وضع تجريبي محلي على المتصفح.
-import { supabaseConfig } from './supabase-config.js?v=6';
-import { generateBarcode } from './barcode.js?v=6';
+import { supabaseConfig } from './supabase-config.js?v=7';
+import { generateBarcode } from './barcode.js?v=7';
 
 // الاسم قديم للأمانة مع باقي الملفات: معناه "فيه سيرفر حقيقي"
 export const usingFirebase = !!(supabaseConfig && supabaseConfig.url && supabaseConfig.anonKey);
