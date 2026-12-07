@@ -1,0 +1,36 @@
+# نسخة احتياطية يومية لبيانات سوق البيت
+# يتحط الملف في مستودع خاص اسمه souq-albayt-backups في المسار .github/workflows/backup.yml
+# والمستودع لازم يكون Private لأن فيه بيانات العملاء.
+# الأسرار المطلوبة في المستودع: SUPABASE_URL و SUPABASE_SERVICE_KEY
+name: daily-backup
+on:
+  schedule:
+    - cron: '0 1 * * *'   # 3 صباحًا بتوقيت القاهرة (01:00 UTC)
+  workflow_dispatch: {}
+jobs:
+  dump:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Dump every table to JSON
+        env:
+          SB_URL: ${{ secrets.SUPABASE_URL }}
+          SB_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+        run: |
+          set -e
+          mkdir -p data
+          D=$(date -u +%Y-%m-%d)
+          for t in products sales sale_items returns return_items profiles settings; do
+            echo "dumping $t"
+            curl -sf "$SB_URL/rest/v1/$t?select=*" \
+              -H "apikey: $SB_KEY" -H "Authorization: Bearer $SB_KEY" \
+              -o "data/${D}_${t}.json"
+          done
+          ls -la data
+      - name: Commit the snapshot
+        run: |
+          git config user.name "souq backup bot"
+          git config user.email "backup@localhost"
+          git add data
+          git commit -m "backup $(date -u +%Y-%m-%d)" || echo "nothing changed"
+          git push
