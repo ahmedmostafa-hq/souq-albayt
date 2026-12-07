@@ -3,5 +3,5 @@
 const BACKEND = 'supabase';
 
 // لو غيّرت السطر اللي فوق لـ 'firebase'، شيل التعليق عن السطر اللي تحت وشيل اللي بعده.
-// export * from './data-firebase.js?v=7';
-export * from './data-supabase.js?v=7';
+// export * from './data-firebase.js?v=8';
+export * from './data-supabase.js?v=8';
