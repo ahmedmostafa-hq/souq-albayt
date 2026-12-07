@@ -21,5 +21,12 @@ export async function deleteReceiptImage(url) {
     const d = await res.json().catch(() => ({}));
     throw new Error(d.message || 'الصورة مش اتمسحت');
   }
+  try {
+    await fetch(supabaseConfig.url + '/rest/v1/sales?receipt_url=eq.' + encodeURIComponent(url), {
+      method: 'PATCH',
+      headers: { apikey: supabaseConfig.anonKey, Authorization: 'Bearer ' + t, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+      body: JSON.stringify({ receipt_url: null })
+    });
+  } catch (e) {}
   return true;
 }
