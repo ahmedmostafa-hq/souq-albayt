@@ -1,9 +1,12 @@
-// إعدادات Firebase — مشروع souq-albayt
+// إعدادات Firebase — مشروع english-masr (المشروع المخصص للمتجر)
+// ملاحظة: مشروع souq-albayt القديم تابع لحساب تاني ومسّيناهوش.
 export const firebaseConfig = {
-  apiKey: "AIzaSyBIatotU27rk_1RdBU8IYmiGdRnLYHstRA",
-  authDomain: "souq-albayt.firebaseapp.com",
-  projectId: "souq-albayt",
-  storageBucket: "souq-albayt.firebasestorage.app",
-  messagingSenderId: "512413619887",
-  appId: "1:512413619887:web:60e83d2bd12cbcb655a65a"
+  apiKey: "AIzaSyAiWrtJwNxc33-8vhsPlaS6wb5TQC8MHus",
+  authDomain: "english-masr.firebaseapp.com",
+  databaseURL: "https://english-masr-default-rtdb.firebaseio.com",
+  projectId: "english-masr",
+  storageBucket: "english-masr.firebasestorage.app",
+  messagingSenderId: "915236306275",
+  appId: "1:915236306275:web:a9d94dc462801765cde756",
+  measurementId: "G-CYGBK519QK"
 };
