@@ -1,30 +1,21 @@
-// طبقة الداتا + الدخول: Firebase لو متظبط، وإلا وضع تجريبي محلي على المتصفح.
-import { firebaseConfig } from './firebase-config.js?v=5';
-import { generateBarcode } from './barcode.js?v=5';
+// طبقة الداتا + الدخول: Supabase لو متظبط، وإلا وضع تجريبي محلي على المتصفح.
+import { supabaseConfig } from './supabase-config.js?v=6';
+import { generateBarcode } from './barcode.js?v=6';
 
-export const usingFirebase = !!firebaseConfig.apiKey;
+// الاسم قديم للأمانة مع باقي الملفات: معناه "فيه سيرفر حقيقي"
+export const usingFirebase = !!(supabaseConfig && supabaseConfig.url && supabaseConfig.anonKey);
+export const usingLive = usingFirebase;
+
 const LS = 'souq_v2';
 const SESSION = 'souq_session';
+const SKEY = 'souq_sb_session';
+const SB = supabaseConfig;
 
 export const ROLES = { admin: 'مدير', sales: 'كاشير', inventory: 'جرد', customer: 'عميل' };
 export const roleHome = (role) =>
   role === 'customer' ? 'store.html' : 'panel.html#' + (role === 'sales' ? 'pos' : role === 'inventory' ? 'inventory' : 'dashboard');
 
-let FB = null;
-async function fb() {
-  if (!usingFirebase) return null;
-  if (FB) return FB;
-  const [appMod, authMod, fsMod] = await Promise.all([
-    import('https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js'),
-    import('https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js'),
-    import('https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js')
-  ]);
-  const app = appMod.initializeApp(firebaseConfig);
-  FB = { app, auth: authMod.getAuth(app), db: fsMod.getFirestore(app), authMod, fsMod };
-  return FB;
-}
-
-/* ------------------------------ seed ------------------------------ */
+/* ------------------------------ demo seed ------------------------------ */
 const SEED = [
   ['أرز مصري فاخر', 'بقالة', 32, 24, 40, 'كيلو', true],
   ['سكر أبيض', 'بقالة', 28, 22, 60, 'كيلو', true],
@@ -55,14 +46,15 @@ const SEED = [
   ['تفاح أحمر', 'خضار وفاكهة', 60, 48, 25, 'كيلو', true],
   ['فراخ كاملة', 'لحوم', 110, 95, 18, 'كيلو', true],
   ['لانشون', 'لحوم', 140, 118, 12, 'كيلو', true],
-  ['لحمة بقري', 'لحوم', 380, 340, 10, 'كيلو', true],
-  ['سمك بلطي', 'لحوم', 90, 74, 15, 'كيلو', true]
+  ['لحمة بقري', 'لحوم', 380, 340, 10, 'كيلو', true]
 ];
+const SEED_CARTONS = { 'أرز مصري فاخر': 10, 'سكر أبيض': 10, 'مياه معدنية 1.5 لتر': 12, 'بيبسي 1 لتر': 12, 'شيبسي كبير': 24, 'لبن جهينة': 12, 'مكرونة اسباجتي 400 جم': 20 };
 
 function seedProducts() {
   return SEED.map((s, i) => ({
     id: 'p' + (i + 1), name: s[0], category: s[1], price: s[2], cost: s[3], stock: s[4],
-    unit: s[5], byWeight: s[6], barcode: '20010000' + String(1000 + i), active: true, createdAt: Date.now()
+    unit: s[5], byWeight: s[6], barcode: '20010000' + String(1000 + i), active: true, createdAt: Date.now(),
+    unitsPerCarton: SEED_CARTONS[s[0]] || 0, cartonBarcode: SEED_CARTONS[s[0]] ? '20010000' + String(1000 + i) + 'C' : ''
   }));
 }
 
@@ -78,7 +70,7 @@ const DEMO_USERS = [
   { uid: 'u-stock', name: 'علي الجرد', email: 'stock@demo', password: 'stock123', role: 'inventory' },
   { uid: 'u-cust', name: 'عميل تجريبي', email: 'customer@demo', password: 'customer123', role: 'customer' }
 ];
-export const DEMO_ACCOUNTS = DEMO_USERS.map(u => ({ email: u.email, password: u.password, role: u.role }));
+export const DEMO_ACCOUNTS = usingFirebase ? [] : DEMO_USERS.map(u => ({ email: u.email, password: u.password, role: u.role }));
 
 function lsRead() {
   const raw = localStorage.getItem(LS);
@@ -88,6 +80,104 @@ function lsRead() {
   return d;
 }
 const lsWrite = (d) => localStorage.setItem(LS, JSON.stringify(d));
+
+/* ------------------------------ supabase plumbing ------------------------------ */
+function loadSession() { try { return JSON.parse(localStorage.getItem(SKEY) || 'null'); } catch (e) { return null; } }
+function saveSession(s) { if (s) localStorage.setItem(SKEY, JSON.stringify(s)); else localStorage.removeItem(SKEY); }
+
+let session = usingFirebase ? loadSession() : null;
+
+const arError = (d) => {
+  const m = String((d && (d.message || d.error_description || d.msg || d.error)) || '');
+  if (/invalid login credentials/i.test(m)) return 'الإيميل أو الباسورد غلط';
+  if (/already registered|already exists/i.test(m)) return 'الإيميل مستخدم قبل كده';
+  if (/password should be at least/i.test(m)) return 'الباسورد قصير — 6 حروف على الأقل';
+  if (/email not confirmed/i.test(m)) return 'الحساب محتاج تأكيد الإيميل';
+  if (/permission denied|row-level security/i.test(m)) return 'الحساب ده مش مسموح له بالعملية دي';
+  if (/duplicate key/i.test(m)) return 'البيانات مكررة';
+  return m || 'حصلت مشكلة، حاول تاني';
+};
+
+async function authPost(path, body) {
+  const res = await fetch(SB.url + '/auth/v1/' + path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', apikey: SB.anonKey, Authorization: 'Bearer ' + SB.anonKey },
+    body: JSON.stringify(body)
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(arError(data));
+  return data;
+}
+
+async function adopt(d) {
+  session = {
+    access_token: d.access_token,
+    refresh_token: d.refresh_token,
+    expires_at: Date.now() + Number(d.expires_in || 3600) * 1000,
+    user: session && session.user ? session.user : (d.user ? { id: d.user.id, email: d.user.email } : null)
+  };
+  saveSession(session);
+}
+
+async function token() {
+  if (!session) return null;
+  if (session.expires_at && Date.now() > session.expires_at - 60000 && session.refresh_token) {
+    try { await adopt(await authPost('token?grant_type=refresh_token', { refresh_token: session.refresh_token })); }
+    catch (e) { saveSession(null); session = null; }
+  }
+  return session ? session.access_token : null;
+}
+
+async function rest(path, { method = 'GET', body, prefer, headers } = {}) {
+  const t = await token();
+  const h = { apikey: SB.anonKey, 'Content-Type': 'application/json' };
+  if (t) h.Authorization = 'Bearer ' + t;
+  if (prefer) h.Prefer = prefer;
+  if (headers) Object.assign(h, headers);
+  const res = await fetch(SB.url + '/rest/v1/' + path, { method, headers: h, body: body === undefined ? undefined : JSON.stringify(body) });
+  if (res.status === 204) return null;
+  const txt = await res.text();
+  let data = null;
+  try { data = txt ? JSON.parse(txt) : null; } catch (e) { data = txt; }
+  if (!res.ok) throw new Error(arError(data));
+  return data;
+}
+
+const num = (v) => (v === null || v === undefined ? 0 : Number(v));
+const rowToProduct = (r) => ({
+  id: r.id, name: r.name, category: r.category, price: num(r.price), cost: num(r.cost), stock: num(r.stock),
+  unit: r.unit, byWeight: !!r.by_weight, barcode: r.barcode || '', cartonBarcode: r.carton_barcode || '',
+  unitsPerCarton: num(r.units_per_carton), active: r.active !== false, createdAt: r.created_at ? Date.parse(r.created_at) : Date.now()
+});
+const productToRow = (p) => ({
+  name: p.name, category: p.category || 'عام', price: num(p.price), cost: num(p.cost), stock: num(p.stock),
+  unit: p.unit || 'قطعة', by_weight: !!p.byWeight, barcode: p.barcode || generateBarcode(),
+  carton_barcode: p.cartonBarcode || null, units_per_carton: Number(p.unitsPerCarton) || 0, active: p.active !== false
+});
+const rowToOrder = (r) => ({
+  id: r.id, code: r.code, customerUid: r.customer_uid || '', customerName: r.customer_name || '',
+  phone: r.phone || '', address: r.address || '', note: r.note || '',
+  subtotal: num(r.subtotal), delivery: num(r.delivery), total: num(r.total),
+  payment: r.payment || 'cash', channel: r.channel, status: r.status,
+  cashierUid: r.cashier_uid || '', cashierName: r.cashier_name || '',
+  createdAt: r.created_at ? Date.parse(r.created_at) : Date.now(),
+  items: (r.sale_items || []).map(i => ({ productId: i.product_id, name: i.name, price: num(i.price), qty: num(i.qty), unit: i.unit }))
+});
+const rowToReturn = (r) => ({
+  id: r.id, code: r.code, orderCode: r.sale_code || '', total: num(r.total), reason: r.reason || '',
+  byName: r.by_name || '', createdAt: r.created_at ? Date.parse(r.created_at) : Date.now(),
+  items: (r.return_items || []).map(i => ({ productId: i.product_id, name: i.name, price: num(i.price), qty: num(i.qty) }))
+});
+
+async function profileOf(user) {
+  let rows = await rest('profiles?select=*&id=eq.' + user.id);
+  if (!rows || !rows.length) {
+    await new Promise(r => setTimeout(r, 900));
+    rows = await rest('profiles?select=*&id=eq.' + user.id);
+  }
+  const p = (rows && rows[0]) || {};
+  return { uid: user.id, email: user.email, name: p.name || user.email, role: p.role || 'customer' };
+}
 
 /* ------------------------------ auth ------------------------------ */
 export async function signIn(email, password) {
@@ -100,9 +190,14 @@ export async function signIn(email, password) {
     localStorage.setItem(SESSION, JSON.stringify(profile));
     return profile;
   }
-  const { auth, authMod } = await fb();
-  const cred = await authMod.signInWithEmailAndPassword(auth, email, password);
-  return await profileOf(cred.user);
+  const d = await authPost('token?grant_type=password', { email, password });
+  saveSession(null);
+  session = null;
+  await adopt(d);
+  const profile = await profileOf({ id: d.user.id, email: d.user.email });
+  session.user = { id: profile.uid, email: profile.email };
+  saveSession(session);
+  return profile;
 }
 
 export async function registerCustomer({ name, email, password }) {
@@ -117,20 +212,23 @@ export async function registerCustomer({ name, email, password }) {
     localStorage.setItem(SESSION, JSON.stringify(profile));
     return profile;
   }
-  const { auth, authMod, db, fsMod } = await fb();
-  const cred = await authMod.createUserWithEmailAndPassword(auth, email, password);
-  await authMod.updateProfile(cred.user, { displayName: name });
-  // إيميل صاحب المتجر بياخد صلاحية مدير تلقائيًا، وأي حد تاني عميل
-  const role = email === OWNER_EMAIL ? 'admin' : 'customer';
-  await fsMod.setDoc(fsMod.doc(db, 'users', cred.user.uid), { name, email, role, createdAt: Date.now() });
-  return { uid: cred.user.uid, email, name, role };
+  const d = await authPost('signup', { email, password, data: { name } });
+  if (!d.access_token) throw new Error('الحساب اتعمل — بس محتاج تأكيد الإيميل قبل الدخول');
+  saveSession(null);
+  session = null;
+  await adopt(d);
+  const profile = await profileOf({ id: d.user.id, email: d.user.email });
+  session.user = { id: profile.uid, email: profile.email };
+  saveSession(session);
+  return profile;
 }
 
 export async function signOut() {
   localStorage.removeItem(SESSION);
   if (!usingFirebase) return;
-  const { auth, authMod } = await fb();
-  await authMod.signOut(auth);
+  try { const t = await token(); if (t) await fetch(SB.url + '/auth/v1/logout', { method: 'POST', headers: { apikey: SB.anonKey, Authorization: 'Bearer ' + t } }); } catch (e) {}
+  saveSession(null);
+  session = null;
 }
 
 export async function currentProfile() {
@@ -138,25 +236,17 @@ export async function currentProfile() {
     const raw = localStorage.getItem(SESSION);
     return raw ? JSON.parse(raw) : null;
   }
-  const { auth, authMod } = await fb();
-  await authMod.authStateReady();
-  return auth.currentUser ? await profileOf(auth.currentUser) : null;
-}
-
-const OWNER_EMAIL = 'ahmed.mostafa.hq@gmail.com';
-
-async function profileOf(user) {
-  const { db, fsMod } = await fb();
-  const snap = await fsMod.getDoc(fsMod.doc(db, 'users', user.uid));
-  if (!snap.exists()) {
-    // أول دخول: ننشئ ملف المستخدم. صاحب المتجر بياخد أدمن، وأي حد تاني عميل.
-    const role = (user.email || '').toLowerCase() === OWNER_EMAIL ? 'admin' : 'customer';
-    const doc = { email: user.email, name: user.displayName || user.email, role, createdAt: Date.now() };
-    try { await fsMod.setDoc(fsMod.doc(db, 'users', user.uid), doc); } catch (e) { /* القواعد ممكن ترفض */ }
-    return { uid: user.uid, email: user.email, name: doc.name, role };
-  }
-  const data = snap.data() || {};
-  return { uid: user.uid, email: user.email, name: data.name || user.displayName || user.email, role: data.role || 'customer' };
+  const t = await token();
+  if (!t) return null;
+  try {
+    const res = await fetch(SB.url + '/auth/v1/user', { headers: { apikey: SB.anonKey, Authorization: 'Bearer ' + t } });
+    if (!res.ok) { saveSession(null); session = null; return null; }
+    const u = await res.json();
+    const profile = await profileOf({ id: u.id, email: u.email });
+    session.user = { id: profile.uid, email: profile.email };
+    saveSession(session);
+    return profile;
+  } catch (e) { return null; }
 }
 
 /* ------------------------------ products ------------------------------ */
@@ -165,24 +255,20 @@ export async function listProducts({ activeOnly = false } = {}) {
     const d = lsRead();
     return d.products.filter(p => !activeOnly || p.active !== false).sort((a, b) => String(a.name).localeCompare(String(b.name), 'ar'));
   }
-  const { db, fsMod } = await fb();
-  const snap = await fsMod.getDocs(fsMod.collection(db, 'products'));
-  let rows = snap.docs.map(x => ({ id: x.id, ...x.data() }));
-  if (activeOnly) rows = rows.filter(p => p.active !== false);
-  return rows.sort((a, b) => String(a.name).localeCompare(String(b.name), 'ar'));
+  let path = 'products?select=*&order=name.asc';
+  if (activeOnly) path += '&active=eq.true';
+  const rows = await rest(path);
+  return (rows || []).map(rowToProduct);
 }
 
 export async function saveProduct(p) {
-  const barcode = p.barcode || generateBarcode();
-  const upc = Math.max(0, Math.floor(Number(p.unitsPerCarton) || 0));
-  const data = {
-    name: p.name, category: p.category || 'عام', price: Number(p.price) || 0, cost: Number(p.cost) || 0,
-    stock: Number(p.stock) || 0, unit: p.unit || 'قطعة', byWeight: !!p.byWeight,
-    barcode, active: p.active !== false,
-    unitsPerCarton: upc,
-    cartonBarcode: String(p.cartonBarcode || '').trim() || (upc > 0 ? barcode + 'C' : '')
-  };
+  const row = productToRow(p);
   if (!usingFirebase) {
+    const data = {
+      name: row.name, category: row.category, price: row.price, cost: row.cost, stock: row.stock, unit: row.unit,
+      byWeight: row.by_weight, barcode: row.barcode, active: row.active,
+      unitsPerCarton: row.units_per_carton, cartonBarcode: row.carton_barcode || (row.units_per_carton > 0 ? row.barcode + 'C' : '')
+    };
     const d = lsRead();
     if (p.id) {
       const i = d.products.findIndex(x => x.id === p.id);
@@ -193,18 +279,17 @@ export async function saveProduct(p) {
     lsWrite(d);
     return data.barcode;
   }
-  const { db, fsMod } = await fb();
-  if (p.id) await fsMod.updateDoc(fsMod.doc(db, 'products', p.id), data);
-  else await fsMod.addDoc(fsMod.collection(db, 'products'), { ...data, createdAt: Date.now() });
-  return data.barcode;
+  if (row.units_per_carton > 0 && !row.carton_barcode) row.carton_barcode = row.barcode + 'C';
+  if (p.id) await rest('products?id=eq.' + p.id, { method: 'PATCH', body: row, prefer: 'return=minimal' });
+  else await rest('products', { method: 'POST', body: row, prefer: 'return=minimal' });
+  return row.barcode;
 }
 
 export async function deleteProduct(id) {
   if (!usingFirebase) {
     const d = lsRead(); d.products = d.products.filter(p => p.id !== id); lsWrite(d); return true;
   }
-  const { db, fsMod } = await fb();
-  await fsMod.deleteDoc(fsMod.doc(db, 'products', id));
+  await rest('products?id=eq.' + id, { method: 'DELETE', prefer: 'return=minimal' });
   return true;
 }
 
@@ -217,14 +302,10 @@ export async function adjustStock(id, delta) {
     lsWrite(d);
     return true;
   }
-  const { db, fsMod } = await fb();
-  await fsMod.runTransaction(db, async (tx) => {
-    const ref = fsMod.doc(db, 'products', id);
-    const snap = await tx.get(ref);
-    if (!snap.exists()) throw new Error('المنتج مش موجود');
-    const cur = Number(snap.data().stock) || 0;
-    tx.update(ref, { stock: Math.max(0, Math.round((cur + Number(delta)) * 1000) / 1000) });
-  });
+  const rows = await rest('products?select=stock&id=eq.' + id);
+  if (!rows || !rows.length) throw new Error('المنتج مش موجود');
+  const next = Math.max(0, Math.round((num(rows[0].stock) + Number(delta)) * 1000) / 1000);
+  await rest('products?id=eq.' + id, { method: 'PATCH', body: { stock: next }, prefer: 'return=minimal' });
   return true;
 }
 
@@ -237,20 +318,17 @@ export async function placeOrder(order) {
   const subtotal = Math.round(items.reduce((s, i) => s + i.price * i.qty, 0) * 100) / 100;
   const settings = await getSettings();
   const delivery = order.channel === 'pos' ? 0 : (subtotal >= (settings.freeDeliveryOver || 0) ? 0 : Number(settings.deliveryFee || 0));
-  const doc = {
-    code: '', customerUid: order.customerUid || '',
-    customerName: order.customerName || (order.channel === 'pos' ? 'عميل المحل' : 'عميل'),
-    phone: order.phone || '', address: order.address || '', note: order.note || '',
-    items, subtotal, delivery, total: subtotal + delivery,
-    payment: order.payment || 'cash', channel: order.channel || 'online',
-    status: order.status || (order.channel === 'pos' ? 'delivered' : 'new'),
-    cashierUid: order.cashierUid || '', cashierName: order.cashierName || '',
-    createdAt: Date.now()
-  };
 
   if (!usingFirebase) {
     const d = lsRead();
     d.counter.orders += 1;
+    const doc = {
+      code: '', customerUid: order.customerUid || '', customerName: order.customerName || (order.channel === 'pos' ? 'عميل المحل' : 'عميل'),
+      phone: order.phone || '', address: order.address || '', note: order.note || '', items, subtotal, delivery,
+      total: subtotal + delivery, payment: order.payment || 'cash', channel: order.channel || 'online',
+      status: order.status || (order.channel === 'pos' ? 'delivered' : 'new'),
+      cashierUid: order.cashierUid || '', cashierName: order.cashierName || '', createdAt: Date.now()
+    };
     doc.code = (doc.channel === 'pos' ? 'S-' : 'ORD-') + d.counter.orders;
     for (const it of items) {
       const p = d.products.find(x => x.id === it.productId);
@@ -261,41 +339,27 @@ export async function placeOrder(order) {
     return doc.code;
   }
 
-  const { db, fsMod } = await fb();
-  const counterRef = fsMod.doc(db, 'meta', 'counter');
-  const orderRef = fsMod.doc(fsMod.collection(db, 'orders'));
-  await fsMod.runTransaction(db, async (tx) => {
-    const cSnap = await tx.get(counterRef);
-    const next = (cSnap.exists() ? Number(cSnap.data().orders) || 1000 : 1000) + 1;
-    tx.set(counterRef, { orders: next }, { merge: true });
-    const snaps = await Promise.all(items.map(i => tx.get(fsMod.doc(db, 'products', i.productId))));
-    snaps.forEach((snap, idx) => {
-      if (!snap.exists()) return;
-      const cur = Number(snap.data().stock) || 0;
-      tx.update(fsMod.doc(db, 'products', items[idx].productId),
-        { stock: Math.max(0, Math.round((cur - items[idx].qty) * 1000) / 1000) });
-    });
-    const code = (doc.channel === 'pos' ? 'S-' : 'ORD-') + next;
-    tx.set(orderRef, { ...doc, code });
-    doc.code = code;
+  const code = await rest('rpc/place_sale', {
+    method: 'POST',
+    body: {
+      p_items: items, p_channel: order.channel || 'online', p_payment: order.payment || 'cash',
+      p_customer_name: order.customerName || (order.channel === 'pos' ? 'عميل المحل' : 'عميل'),
+      p_phone: order.phone || '', p_address: order.address || '', p_note: order.note || '', p_delivery: delivery
+    }
   });
-  return doc.code;
+  return typeof code === 'string' ? code : (code && code.place_sale) || String(code);
 }
 
 export async function listOrders() {
   if (!usingFirebase) return lsRead().orders;
-  const { db, fsMod } = await fb();
-  const q = fsMod.query(fsMod.collection(db, 'orders'), fsMod.orderBy('createdAt', 'desc'), fsMod.limit(500));
-  const snap = await fsMod.getDocs(q);
-  return snap.docs.map(x => ({ id: x.id, ...x.data() }));
+  const rows = await rest('sales?select=*,sale_items(*)&order=created_at.desc&limit=500');
+  return (rows || []).map(rowToOrder);
 }
 
 export async function listMyOrders(uid) {
   if (!usingFirebase) return lsRead().orders.filter(o => o.customerUid === uid);
-  const { db, fsMod } = await fb();
-  const q = fsMod.query(fsMod.collection(db, 'orders'), fsMod.where('customerUid', '==', uid), fsMod.limit(100));
-  const snap = await fsMod.getDocs(q);
-  return snap.docs.map(x => ({ id: x.id, ...x.data() })).sort((a, b) => b.createdAt - a.createdAt);
+  const rows = await rest('sales?select=*,sale_items(*)&customer_uid=eq.' + uid + '&order=created_at.desc&limit=100');
+  return (rows || []).map(rowToOrder);
 }
 
 export async function updateOrderStatus(id, status) {
@@ -306,23 +370,22 @@ export async function updateOrderStatus(id, status) {
     lsWrite(d);
     return true;
   }
-  const { db, fsMod } = await fb();
-  await fsMod.updateDoc(fsMod.doc(db, 'orders', id), { status });
+  await rest('sales?id=eq.' + id, { method: 'PATCH', body: { status }, prefer: 'return=minimal' });
   return true;
 }
 
 /* ------------------------------ returns ------------------------------ */
 export async function createReturn({ order, items, reason, by }) {
-  const total = Math.round(items.reduce((s, i) => s + i.price * i.qty, 0) * 100) / 100;
-  const rec = {
-    orderCode: order.code, orderId: order.id || order.code,
-    items, total, reason: reason || '', byUid: by.uid, byName: by.name, createdAt: Date.now()
-  };
+  const list = items.map(i => ({ productId: i.productId, name: i.name, price: Number(i.price), qty: Number(i.qty) }));
   if (!usingFirebase) {
     const d = lsRead();
     d.counter.returns += 1;
-    rec.code = 'RET-' + d.counter.returns;
-    for (const it of items) {
+    const rec = {
+      code: 'RET-' + d.counter.returns, orderCode: order.code, orderId: order.id || order.code,
+      items: list, total: Math.round(list.reduce((s, i) => s + i.price * i.qty, 0) * 100) / 100,
+      reason: reason || '', byUid: by.uid, byName: by.name, createdAt: Date.now()
+    };
+    for (const it of list) {
       const p = d.products.find(x => x.id === it.productId);
       if (p) p.stock = Math.round((Number(p.stock) + it.qty) * 1000) / 1000;
     }
@@ -332,40 +395,21 @@ export async function createReturn({ order, items, reason, by }) {
     lsWrite(d);
     return rec.code;
   }
-  const { db, fsMod } = await fb();
-  const counterRef = fsMod.doc(db, 'meta', 'counter');
-  const retRef = fsMod.doc(fsMod.collection(db, 'returns'));
-  await fsMod.runTransaction(db, async (tx) => {
-    const cSnap = await tx.get(counterRef);
-    const next = (cSnap.exists() ? Number(cSnap.data().returns) || 0 : 0) + 1;
-    tx.set(counterRef, { returns: next }, { merge: true });
-    const snaps = await Promise.all(items.map(i => tx.get(fsMod.doc(db, 'products', i.productId))));
-    snaps.forEach((snap, idx) => {
-      if (!snap.exists()) return;
-      const cur = Number(snap.data().stock) || 0;
-      tx.update(fsMod.doc(db, 'products', items[idx].productId),
-        { stock: Math.round((cur + items[idx].qty) * 1000) / 1000 });
-    });
-    tx.set(retRef, { ...rec, code: 'RET-' + next });
-    tx.update(fsMod.doc(db, 'orders', order.id || order.code), { status: 'returned' });
-  });
-  return true;
+  const code = await rest('rpc/create_return', { method: 'POST', body: { p_sale_id: order.id, p_items: list, p_reason: reason || '' } });
+  return typeof code === 'string' ? code : (code && code.create_return) || 'RET';
 }
 
 export async function listReturns() {
   if (!usingFirebase) return lsRead().returns;
-  const { db, fsMod } = await fb();
-  const q = fsMod.query(fsMod.collection(db, 'returns'), fsMod.orderBy('createdAt', 'desc'), fsMod.limit(200));
-  const snap = await fsMod.getDocs(q);
-  return snap.docs.map(x => ({ id: x.id, ...x.data() }));
+  const rows = await rest('returns?select=*,return_items(*)&order=created_at.desc&limit=200');
+  return (rows || []).map(rowToReturn);
 }
 
 /* ------------------------------ users ------------------------------ */
 export async function listUsers() {
   if (!usingFirebase) return lsRead().users.map(({ password, ...u }) => u);
-  const { db, fsMod } = await fb();
-  const snap = await fsMod.getDocs(fsMod.collection(db, 'users'));
-  return snap.docs.map(x => ({ uid: x.id, ...x.data() }));
+  const rows = await rest('profiles?select=*&order=created_at.asc');
+  return (rows || []).map(r => ({ uid: r.id, name: r.name, email: r.email, role: r.role }));
 }
 
 export async function createStaff({ name, email, password, role }) {
@@ -377,14 +421,11 @@ export async function createStaff({ name, email, password, role }) {
     lsWrite(d);
     return true;
   }
-  const res = await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=' + firebaseConfig.apiKey, {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, password, returnSecureToken: true })
-  });
-  const data = await res.json();
-  if (!res.ok) throw new Error((data.error && data.error.message) || 'فشل إنشاء الحساب');
-  const { db, fsMod } = await fb();
-  await fsMod.setDoc(fsMod.doc(db, 'users', data.localId), { name, email, role, createdAt: Date.now() });
+  // بنعمل الحساب من غير ما نلمس جلسة المدير الحالية
+  const d = await authPost('signup', { email, password, data: { name } });
+  const uid = (d.user && d.user.id) || d.id;
+  if (!uid) throw new Error('الحساب اتعمل بس مش ظاهر — جرّب تاني');
+  await rest('profiles?id=eq.' + uid, { method: 'PATCH', body: { name, role }, prefer: 'return=minimal' });
   return true;
 }
 
@@ -396,32 +437,40 @@ export async function setUserRole(uid, role) {
     lsWrite(d);
     return true;
   }
-  const { db, fsMod } = await fb();
-  await fsMod.updateDoc(fsMod.doc(db, 'users', uid), { role });
+  await rest('profiles?id=eq.' + uid, { method: 'PATCH', body: { role }, prefer: 'return=minimal' });
   return true;
 }
 
 /* ------------------------------ settings ------------------------------ */
 export async function getSettings() {
   if (!usingFirebase) return { ...defaultSettings(), ...lsRead().settings };
-  const { db, fsMod } = await fb();
-  const snap = await fsMod.getDoc(fsMod.doc(db, 'settings', 'store'));
-  return { ...defaultSettings(), ...(snap.exists() ? snap.data() : {}) };
+  const rows = await rest('settings?select=*&id=eq.store');
+  const r = (rows && rows[0]) || {};
+  return {
+    ...defaultSettings(),
+    storeName: r.store_name || defaultSettings().storeName,
+    tagline: r.tagline || defaultSettings().tagline,
+    phone: r.phone || '', address: r.address || defaultSettings().address,
+    currency: r.currency || 'ج.م', taxRate: num(r.tax_rate),
+    deliveryFee: num(r.delivery_fee), freeDeliveryOver: num(r.free_delivery_over),
+    lowStockThreshold: num(r.low_stock_threshold)
+  };
 }
 
 export async function saveSettings(s) {
   if (!usingFirebase) {
     const d = lsRead(); d.settings = { ...d.settings, ...s }; lsWrite(d); return true;
   }
-  const { db, fsMod } = await fb();
-  await fsMod.setDoc(fsMod.doc(db, 'settings', 'store'), s, { merge: true });
+  const row = {
+    store_name: s.storeName, tagline: s.tagline, phone: s.phone, address: s.address, currency: s.currency,
+    tax_rate: num(s.taxRate), delivery_fee: num(s.deliveryFee), free_delivery_over: num(s.freeDeliveryOver),
+    low_stock_threshold: num(s.lowStockThreshold)
+  };
+  Object.keys(row).forEach(k => row[k] === undefined && delete row[k]);
+  await rest('settings?id=eq.store', { method: 'PATCH', body: row, prefer: 'return=minimal' });
   return true;
 }
 
-const SEED_CARTONS = {
-  'أرز مصري فاخر': 10, 'سكر أبيض': 10, 'مياه معدنية 1.5 لتر': 12, 'بيبسي 1 لتر': 12,
-  'شيبسي كبير': 24, 'لبن جهينة': 12, 'مكرونة اسباجتي 400 جم': 20
-};
 export const SEED_PRODUCTS = () => SEED.map(s => ({
   name: s[0], category: s[1], price: s[2], cost: s[3], stock: s[4], unit: s[5], byWeight: s[6], barcode: '', active: true,
   unitsPerCarton: SEED_CARTONS[s[0]] || 0
