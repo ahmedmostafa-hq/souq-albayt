@@ -3,6 +3,9 @@
 
 create extension if not exists pgcrypto;
 
+-- allow helper functions to reference tables created later in this script
+set check_function_bodies = off;
+
 -- ---------- helpers ----------
 create or replace function public.my_role() returns text
 language sql stable security definer set search_path = public as $$
