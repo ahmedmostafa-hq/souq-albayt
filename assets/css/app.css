@@ -423,3 +423,5 @@ body.login-bg .auth-card{
 .sugg-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
 .sugg-main b{font-size:.98rem}
 .sugg .tag{align-self:flex-start}
+
+.cellprod img.thumb{width:46px !important;height:46px !important;max-width:46px !important;object-fit:cover !important;border-radius:10px;flex:none}
