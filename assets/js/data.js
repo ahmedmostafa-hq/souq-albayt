@@ -141,10 +141,19 @@ export async function currentProfile() {
   return auth.currentUser ? await profileOf(auth.currentUser) : null;
 }
 
+const OWNER_EMAIL = 'ahmed.mostafa.hq@gmail.com';
+
 async function profileOf(user) {
   const { db, fsMod } = await fb();
   const snap = await fsMod.getDoc(fsMod.doc(db, 'users', user.uid));
-  const data = snap.exists() ? snap.data() : {};
+  if (!snap.exists()) {
+    // أول دخول: ننشئ ملف المستخدم. صاحب المتجر بياخد أدمن، وأي حد تاني عميل.
+    const role = (user.email || '').toLowerCase() === OWNER_EMAIL ? 'admin' : 'customer';
+    const doc = { email: user.email, name: user.displayName || user.email, role, createdAt: Date.now() };
+    try { await fsMod.setDoc(fsMod.doc(db, 'users', user.uid), doc); } catch (e) { /* القواعد ممكن ترفض */ }
+    return { uid: user.uid, email: user.email, name: doc.name, role };
+  }
+  const data = snap.data() || {};
   return { uid: user.uid, email: user.email, name: data.name || user.displayName || user.email, role: data.role || 'customer' };
 }
 
@@ -402,5 +411,9 @@ export async function saveSettings(s) {
   await fsMod.setDoc(fsMod.doc(db, 'settings', 'store'), s, { merge: true });
   return true;
 }
+
+export const SEED_PRODUCTS = () => SEED.map(s => ({
+  name: s[0], category: s[1], price: s[2], cost: s[3], stock: s[4], unit: s[5], byWeight: s[6], barcode: '', active: true
+}));
 
 export { defaultSettings, generateBarcode };

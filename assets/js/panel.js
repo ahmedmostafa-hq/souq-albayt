@@ -3,7 +3,7 @@ import {
   currentProfile, signOut, roleHome, ROLES,
   listProducts, saveProduct, deleteProduct, adjustStock,
   placeOrder, listOrders, updateOrderStatus, listReturns, createReturn,
-  listUsers, createStaff, getSettings, saveSettings
+  listUsers, createStaff, getSettings, saveSettings, SEED_PRODUCTS
 } from './data.js';
 import { CART_ICON, catIcon } from './icons.js';
 import { printLabel, barcodeSVG } from './barcode.js';
@@ -235,6 +235,7 @@ $('#stockApply').onclick = async () => {
 function renderProducts() {
   const q = ($('#prodSearch').value || '').trim();
   const rows = products.filter(p => !q || (p.name + ' ' + (p.barcode || '') + ' ' + p.category).includes(q));
+  $('#seedBtn').hidden = products.length > 0;
   $('#prodBody').innerHTML = rows.map(p => `<tr>
     <td><b>${p.name}</b><div class="muted small">${p.byWeight ? 'بالـ' + p.unit : p.unit}</div></td>
     <td>${p.category}</td><td>${money(p.price)}</td><td>${p.stock}</td>
@@ -256,6 +257,14 @@ function renderProducts() {
   });
 }
 $('#prodSearch').oninput = renderProducts;
+$('#seedBtn').onclick = async () => {
+  const btn = $('#seedBtn'); btn.disabled = true; btn.textContent = 'بنحمّل...';
+  try {
+    for (const p of SEED_PRODUCTS()) await saveProduct(p);
+    await reload(); toast('تم تحميل المنتجات التجريبية');
+  } catch (e) { toast('مشكلة: ' + (e.message || '')); }
+  finally { btn.disabled = false; btn.textContent = 'تحميل منتجات تجريبية'; }
+};
 function openProd(id) {
   const f = $('#prodForm'); f.reset(); f.id.value = '';
   $('#prodTitle').textContent = 'منتج جديد';
