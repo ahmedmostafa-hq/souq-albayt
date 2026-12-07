@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>لوحة التحكم — سوق البيت</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/app.css">
+</head>
+<body>
+
+<!-- تسجيل الدخول -->
+<div id="loginView" class="login-wrap">
+  <div class="login-card">
+    <div class="brand" style="margin-bottom:14px"><span class="logo" id="brandIcon"></span><span>سوق البيت — لوحة التحكم</span></div>
+    <div class="hint" id="demoHint" hidden>
+      وضع تجريبي (Firebase لسه مش متوصل). الدخول: <b>admin@demo</b> / <b>demo1234</b>
+    </div>
+    <form id="loginForm" class="form" style="padding:0">
+      <label>الإيميل <input name="email" type="email" required autocomplete="username" placeholder="you@example.com"></label>
+      <label>الباسورد <input name="password" type="password" required autocomplete="current-password" placeholder="••••••••"></label>
+      <button class="btn btn-primary btn-block" type="submit">دخول</button>
+      <p class="muted small" id="loginErr" style="color:var(--red)" hidden></p>
+    </form>
+    <p class="muted small" style="margin-top:14px"><a href="index.html">← رجوع للمتجر</a></p>
+  </div>
+</div>
+
+<!-- التطبيق -->
+<div id="appView" class="shell" hidden>
+  <aside class="side">
+    <div class="brand"><span class="logo" id="brandIcon"></span><span>لوحة السوق</span></div>
+    <button class="nav-item active" data-pane="dashboard">لوحة التحكم</button>
+    <button class="nav-item" data-pane="products">المنتجات</button>
+    <button class="nav-item" data-pane="inventory">الجرد والمخزون</button>
+    <button class="nav-item" data-pane="orders">الطلبات</button>
+    <button class="nav-item" data-pane="pos">نقطة البيع</button>
+    <button class="nav-item" data-pane="reports">التقارير</button>
+    <button class="nav-item" data-pane="users">المستخدمين</button>
+    <button class="nav-item" data-pane="settings">الإعدادات</button>
+    <div class="side-foot">
+      <div id="whoami" style="margin-bottom:8px"></div>
+      <a href="index.html" style="color:#cfe3da">المتجر ↗</a>
+    </div>
+  </aside>
+  <div class="main">
+    <div class="topline">
+      <strong id="paneTitle">لوحة التحكم</strong>
+      <div style="display:flex;gap:8px;align-items:center">
+        <span class="muted small" id="modeBadge"></span>
+        <button class="btn btn-sm" id="logoutBtn" type="button">خروج</button>
+      </div>
+    </div>
+
+    <!-- dashboard -->
+    <section class="pane active" id="pane-dashboard">
+      <div class="kpis" id="kpis"></div>
+      <div class="panel">
+        <h3>تنبيه مخزون قليل</h3>
+        <div id="lowStock"></div>
+      </div>
+      <div class="panel">
+        <h3>آخر الطلبات</h3>
+        <div id="recentOrders"></div>
+      </div>
+    </section>
+
+    <!-- products -->
+    <section class="pane" id="pane-products">
+      <div class="pane-head">
+        <h3>المنتجات</h3>
+        <div class="filters">
+          <input id="pSearch" placeholder="بحث بالاسم أو الباركود">
+          <button class="btn btn-primary btn-sm" id="addProductBtn" type="button">+ منتج جديد</button>
+        </div>
+      </div>
+      <div class="panel" style="padding:0;overflow:auto">
+        <table><thead><tr>
+          <th>المنتج</th><th>التصنيف</th><th>السعر</th><th>التكلفة</th><th>المخزون</th><th>الحالة</th><th></th>
+        </tr></thead><tbody id="productsBody"></tbody></table>
+      </div>
+    </section>
+
+    <!-- inventory -->
+    <section class="pane" id="pane-inventory">
+      <div class="pane-head">
+        <h3>الجرد والمخزون</h3>
+        <div class="filters"><input id="iSearch" placeholder="بحث"></div>
+      </div>
+      <div class="panel" style="padding:0;overflow:auto">
+        <table><thead><tr>
+          <th>المنتج</th><th>الباركود</th><th>المخزون</th><th>قيمة المخزون (تكلفة)</th><th>تعديل</th>
+        </tr></thead><tbody id="inventoryBody"></tbody></table>
+      </div>
+    </section>
+
+    <!-- orders -->
+    <section class="pane" id="pane-orders">
+      <div class="pane-head">
+        <h3>الطلبات</h3>
+        <div class="filters">
+          <select id="oStatus">
+            <option value="">كل الحالات</option>
+            <option value="new">جديد</option>
+            <option value="preparing">قيد التجهيز</option>
+            <option value="delivered">تم التسليم</option>
+            <option value="canceled">ملغي</option>
+          </select>
+        </div>
+      </div>
+      <div class="panel" style="padding:0;overflow:auto">
+        <table><thead><tr>
+          <th>الكود</th><th>العميل</th><th>الموبايل</th><th>المنتجات</th><th>الإجمالي</th><th>الدفع</th><th>النوع</th><th>الحالة</th><th>التاريخ</th>
+        </tr></thead><tbody id="ordersBody"></tbody></table>
+      </div>
+    </section>
+
+    <!-- pos -->
+    <section class="pane" id="pane-pos">
+      <div class="pane-head"><h3>نقطة البيع (كاشير)</h3></div>
+      <div class="pos">
+        <div class="panel">
+          <input id="posSearch" placeholder="ابحث عن منتج أو امسح الباركود ثم Enter" style="width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:11px;font-family:inherit;margin-bottom:10px">
+          <div class="pos-list" id="posList"></div>
+        </div>
+        <div class="panel">
+          <h3>الفاتورة</h3>
+          <div id="posCart" style="margin-bottom:10px"></div>
+          <div class="summary" id="posSummary"></div>
+          <button class="btn btn-primary btn-block" id="posPayBtn" style="margin-top:10px" type="button">تحصيل وإتمام البيع</button>
+          <button class="btn btn-block" id="posClearBtn" style="margin-top:6px" type="button">تفريغ الفاتورة</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- reports -->
+    <section class="pane" id="pane-reports">
+      <div class="pane-head">
+        <h3>التقارير</h3>
+        <div class="filters">
+          <select id="rRange">
+            <option value="7">آخر 7 أيام</option>
+            <option value="30" selected>آخر 30 يوم</option>
+            <option value="90">آخر 90 يوم</option>
+          </select>
+        </div>
+      </div>
+      <div class="kpis" id="rKpis"></div>
+      <div class="panel">
+        <h3>المبيعات اليومية</h3>
+        <div class="bars" id="rBars"></div>
+      </div>
+      <div class="panel">
+        <h3>أكتر المنتجات مبيعًا</h3>
+        <div id="rTop"></div>
+      </div>
+    </section>
+
+    <!-- users -->
+    <section class="pane" id="pane-users">
+      <div class="pane-head"><h3>المستخدمين والصلاحيات</h3></div>
+      <div class="panel">
+        <h3>إضافة مستخدم</h3>
+        <form id="userForm" class="form" style="padding:0">
+          <label>الاسم <input name="name" required></label>
+          <label>الإيميل <input name="email" type="email" required></label>
+          <label>الباسورد المؤقت <input name="password" type="password" required minlength="6"></label>
+          <label>الصلاحية
+            <select name="role">
+              <option value="staff">موظف (طلبات وجرد)</option>
+              <option value="admin">أدمن (كل الصلاحيات)</option>
+            </select>
+          </label>
+          <button class="btn btn-primary" type="submit">إضافة</button>
+          <p class="muted small" id="userMsg"></p>
+        </form>
+      </div>
+      <div class="panel" style="padding:0;overflow:auto">
+        <table><thead><tr><th>الاسم</th><th>الإيميل</th><th>الصلاحية</th></tr></thead><tbody id="usersBody"></tbody></table>
+      </div>
+    </section>
+
+    <!-- settings -->
+    <section class="pane" id="pane-settings">
+      <div class="pane-head"><h3>إعدادات المتجر</h3></div>
+      <div class="panel">
+        <form id="settingsForm" class="form" style="padding:0">
+          <label>اسم المتجر <input name="storeName" required></label>
+          <label>الوصف <input name="tagline"></label>
+          <label>تليفون المتجر <input name="phone"></label>
+          <label>العنوان <input name="address"></label>
+          <label>رسوم التوصيل <input name="deliveryFee" type="number" min="0" step="1"></label>
+          <label>توصيل مجاني فوق <input name="freeDeliveryOver" type="number" min="0" step="1"></label>
+          <label>حد التنبيه للمخزون القليل <input name="lowStockThreshold" type="number" min="0" step="1"></label>
+          <button class="btn btn-primary" type="submit">حفظ الإعدادات</button>
+          <p class="muted small" id="settingsMsg"></p>
+        </form>
+      </div>
+    </section>
+  </div>
+</div>
+
+<!-- مودال منتج -->
+<div class="modal" id="productModal">
+  <div class="modal-card">
+    <div class="drawer-head"><h3 id="productModalTitle">منتج</h3><button class="icon-btn" id="closeProductModal" type="button">✕</button></div>
+    <form class="form" id="productForm">
+      <input type="hidden" name="id">
+      <label>اسم المنتج <input name="name" required></label>
+      <label>التصنيف <input name="category" list="catList" required>
+        <datalist id="catList">
+          <option>بقالة</option><option>ألبان</option><option>مخبوزات</option><option>مشروبات</option>
+          <option>سناكس</option><option>عناية</option><option>مستلزمات</option><option>خضار وفاكهة</option><option>لحوم</option>
+        </datalist>
+      </label>
+      <label>الوحدة <input name="unit" placeholder="كيلو / علبة / باكت"></label>
+      <label>سعر البيع <input name="price" type="number" min="0" step="0.5" required></label>
+      <label>سعر التكلفة <input name="cost" type="number" min="0" step="0.5"></label>
+      <label>المخزون <input name="stock" type="number" min="0" step="1" required></label>
+      <label>الباركود <input name="barcode"></label>
+      <label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" name="active" checked style="width:auto"> ظاهر في المتجر</label>
+      <button class="btn btn-primary" type="submit">حفظ</button>
+    </form>
+  </div>
+</div>
+
+<!-- مودال تعديل مخزون -->
+<div class="modal" id="stockModal">
+  <div class="modal-card">
+    <div class="drawer-head"><h3>تعديل المخزون</h3><button class="icon-btn" id="closeStockModal" type="button">✕</button></div>
+    <form class="form" id="stockForm">
+      <input type="hidden" name="id">
+      <p id="stockProductName" style="margin:0"></p>
+      <label>الكمية (بالسالب للنقص) <input name="delta" type="number" step="1" required value="1"></label>
+      <label>السبب <input name="reason" placeholder="توريد / تالف / جرد"></label>
+      <button class="btn btn-primary" type="submit">تطبيق</button>
+    </form>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+<script type="module" src="assets/js/admin.js"></script>
+</body>
+</html>
