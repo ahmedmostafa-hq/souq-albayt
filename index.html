@@ -3,114 +3,43 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>سوق البيت — بقالة أونلاين</title>
-<meta name="description" content="سوق البيت: اطلب بقالة وخضار ولحوم أونلاين، توصيل لحد باب البيت.">
+<title>سوق البيت — تسجيل الدخول</title>
+<meta name="theme-color" content="#0f7a4f">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/css/app.css">
 </head>
 <body>
+<div class="auth">
+  <div class="auth-card">
+    <div class="brand"><span id="brandIcon"></span><span id="storeName">سوق البيت</span></div>
+    <p class="sub">ادخل بحسابك وهنوديك على شغلك على طول</p>
 
-<header class="topbar">
-  <div class="wrap bar">
-    <a class="brand" href="index.html">
-      <span class="logo" id="brandIcon"></span>
-      <span id="storeName">سوق البيت</span>
-    </a>
-    <div class="search">
-      <input id="q" type="search" placeholder="دوّر على منتج... (أرز، لبن، فراخ)" aria-label="بحث">
+    <div class="tabs">
+      <button id="tabLogin" class="active" type="button">دخول</button>
+      <button id="tabRegister" type="button">حساب جديد</button>
     </div>
-    <button class="btn btn-cart" id="openCart" type="button">
-      السلة <span class="badge" id="cartCount">0</span>
-    </button>
-  </div>
-  <div class="wrap">
-    <div class="cats" id="cats"></div>
-  </div>
-</header>
 
-<main class="wrap">
-  <section class="hero">
-    <div>
-      <h1 id="heroTitle">بقالة البيت كاملة، لحد بابك</h1>
-      <p id="heroText">اطلب من أكثر من 30 منتج، والدفع كاش عند الاستلام. التوصيل خلال ساعتين في القاهرة.</p>
-    </div>
-    <div class="hero-badges">
-      <span>توصيل سريع</span>
-      <span>دفع عند الاستلام</span>
-      <span>أسعار الجملة</span>
-    </div>
-  </section>
-
-  <div class="section-head">
-    <h2 id="listTitle">كل المنتجات</h2>
-    <span class="muted" id="resultCount"></span>
-  </div>
-
-  <div class="grid" id="products"></div>
-  <p class="empty" id="empty" hidden>مفيش منتج بالاسم ده. جرّب كلمة تانية.</p>
-</main>
-
-<footer class="foot">
-  <div class="wrap">
-    <span id="footStore">سوق البيت</span> · <span id="footPhone"></span> · <span id="footAddress"></span>
-    <a href="admin.html" class="admin-link">لوحة التحكم</a>
-  </div>
-</footer>
-
-<!-- سلة -->
-<aside class="drawer" id="drawer" aria-hidden="true">
-  <div class="drawer-head">
-    <h3>سلة المشتريات</h3>
-    <button class="icon-btn" id="closeCart" aria-label="إغلاق">✕</button>
-  </div>
-  <div class="drawer-body" id="cartBody"></div>
-  <div class="drawer-foot">
-    <div class="row"><span>الإجمالي</span><strong id="cartTotal">0 ج.م</strong></div>
-    <div class="row muted small" id="deliveryNote"></div>
-    <button class="btn btn-primary btn-block" id="goCheckout" type="button">إتمام الطلب</button>
-  </div>
-</aside>
-<div class="scrim" id="scrim"></div>
-
-<!-- الشيك أوت -->
-<div class="modal" id="checkoutModal" aria-hidden="true">
-  <div class="modal-card">
-    <div class="drawer-head">
-      <h3>بيانات التوصيل</h3>
-      <button class="icon-btn" id="closeCheckout" aria-label="إغلاق">✕</button>
-    </div>
-    <form id="checkoutForm" class="form">
-      <label>الاسم <input name="customerName" required placeholder="اسمك الكامل"></label>
-      <label>رقم الموبايل <input name="phone" required inputmode="tel" placeholder="01xxxxxxxxx" pattern="[0-9+\s-]{8,15}"></label>
-      <label>العنوان <textarea name="address" required rows="2" placeholder="الحي، الشارع، رقم العمارة، الدور"></textarea></label>
-      <label>ملاحظات <input name="note" placeholder="اختياري"></label>
-      <label>طريقة الدفع
-        <select name="payment">
-          <option value="cash">كاش عند الاستلام</option>
-          <option value="instapay">إنستاباي / تحويل</option>
-        </select>
-      </label>
-      <div class="summary" id="checkoutSummary"></div>
-      <button class="btn btn-primary btn-block" type="submit" id="placeOrderBtn">تأكيد الطلب</button>
-      <p class="muted small">بالضغط على تأكيد الطلب، طلبك بيتسجل في المتجر وبيوصل لصاحب السوق.</p>
+    <form id="loginForm">
+      <div class="field"><label>الإيميل</label><input name="email" type="email" required autocomplete="username" placeholder="name@example.com"></div>
+      <div class="field"><label>الباسورد</label><input name="password" type="password" required autocomplete="current-password" placeholder="••••••••"></div>
+      <button class="btn btn-primary btn-block btn-xl" type="submit" id="loginBtn">دخول</button>
+      <p class="err" id="loginErr" hidden></p>
     </form>
+
+    <form id="registerForm" hidden>
+      <div class="field"><label>اسمك</label><input name="name" required placeholder="الاسم الكامل"></div>
+      <div class="field"><label>الإيميل</label><input name="email" type="email" required autocomplete="username" placeholder="name@example.com"></div>
+      <div class="field"><label>الباسورد (6 حروف على الأقل)</label><input name="password" type="password" required minlength="6" autocomplete="new-password"></div>
+      <button class="btn btn-primary btn-block btn-xl" type="submit" id="regBtn">إنشاء حساب وتسوق</button>
+      <p class="err" id="regErr" hidden></p>
+      <p class="muted small center" style="margin-top:10px">الحساب ده للعملاء اللي بيشتروا من الموقع.</p>
+    </form>
+
+    <div class="demo-box" id="demoBox" hidden></div>
   </div>
 </div>
-
-<!-- نجاح -->
-<div class="modal" id="doneModal" aria-hidden="true">
-  <div class="modal-card center">
-    <div class="big-tick">✅</div>
-    <h3>تم استلام طلبك</h3>
-    <p>رقم الطلب: <strong id="doneCode"></strong></p>
-    <p class="muted">هنكلمك على الرقم اللي كتبته لتأكيد التوصيل.</p>
-    <button class="btn btn-primary" id="doneClose" type="button">تمام</button>
-  </div>
-</div>
-
-<div class="toast" id="toast" hidden></div>
-<script type="module" src="assets/js/store.js"></script>
+<script type="module" src="assets/js/login.js"></script>
 </body>
 </html>

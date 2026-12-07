@@ -2,45 +2,57 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    function isSignedIn() { return request.auth != null; }
-    function isAdmin() {
-      return isSignedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid))
-        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    function signedIn() { return request.auth != null; }
+    function roleOf() {
+      return signedIn() ? get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role : '';
     }
-    function isStaff() { return isSignedIn(); }
+    function isAdmin() { return signedIn() && roleOf() == 'admin'; }
+    function isStaff() {
+      return signedIn() && (roleOf() == 'admin' || roleOf() == 'sales' || roleOf() == 'inventory');
+    }
 
-    // المنتجات: الكل يقرأ النشط، الأدمن بس يكتب
+    // المنتجات: الكل يقرأ، والموظفين بس يكتبوا (تعديل المخزون مسموح للعميل في حدود حقل stock وقت البيع)
     match /products/{id} {
       allow read: if true;
-      allow write: if isAdmin();
+      allow create, delete: if isStaff();
+      allow update: if isStaff()
+        || (signedIn() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['stock']));
     }
 
-    // الإعدادات: قراءة عامة، كتابة للأدمن
+    // الإعدادات: قراءة عامة، كتابة للمدير
     match /settings/{id} {
       allow read: if true;
       allow write: if isAdmin();
     }
 
-    // الطلبات: العميل ينشئ طلب، القراءة والتعديل للموظفين بس
+    // الطلبات: العميل ينشئ طلبه ويقرأ طلباته، الموظفين يقرأوا ويعدلوا الكل
     match /orders/{id} {
-      allow create: if request.resource.data.keys().hasAll(['items', 'total', 'createdAt'])
-        && request.resource.data.items.size() > 0
-        && request.resource.data.total is number
-        && request.resource.data.status == 'new'
-        || (isStaff());
-      allow read: if isStaff();
+      allow read: if isStaff() || (signedIn() && resource.data.customerUid == request.auth.uid);
+      allow create: if signedIn() && (
+        (request.resource.data.channel == 'online' && request.resource.data.customerUid == request.auth.uid)
+        || isStaff()
+      );
       allow update, delete: if isStaff();
     }
 
-    // المستخدمين: الأدمن يدير، المستخدم يقرأ ملفه
-    match /users/{uid} {
-      allow read: if isSignedIn() && (request.auth.uid == uid || isAdmin());
-      allow write: if isAdmin();
+    // المرتجعات: الموظفين فقط
+    match /returns/{id} {
+      allow read, write: if isStaff();
     }
 
-    // العدادات
+    // المستخدمين
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isStaff());
+      allow create: if isStaff()
+        || (request.auth.uid == uid && request.resource.data.role == 'customer')
+        || (request.auth.uid == uid && request.auth.token.email == 'ahmed.mostafa.hq@gmail.com');
+      allow update, delete: if isAdmin();
+    }
+
+    // عدادات أرقام الفواتير
     match /meta/{id} {
-      allow read, write: if true;
+      allow read: if true;
+      allow write: if signedIn();
     }
   }
 }

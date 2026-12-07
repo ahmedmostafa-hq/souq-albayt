@@ -7,15 +7,25 @@
       "**/node_modules/**",
       "firestore.rules",
       "firestore.indexes.json",
-      "README.md"
+      "README.md",
+      "tools/**",
+      "**/tools/**"
     ],
     "rewrites": [
-      { "source": "/admin", "destination": "/admin.html" }
+      {
+        "source": "/admin",
+        "destination": "/admin.html"
+      }
     ],
     "headers": [
       {
         "source": "**/*.@(js|css)",
-        "headers": [{ "key": "Cache-Control", "value": "max-age=300" }]
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "max-age=300"
+          }
+        ]
       }
     ]
   },

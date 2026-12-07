@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>سوق البيت — المتجر</title>
+<meta name="theme-color" content="#0f7a4f">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/app.css">
+</head>
+<body>
+
+<div class="topbar">
+  <div class="inner">
+    <span class="brand"><span id="brandIcon"></span><span id="storeName">سوق البيت</span></span>
+    <div class="who">
+      <span id="whoName"></span>
+      <button class="btn btn-sm" id="ordersBtn" type="button">طلباتي</button>
+      <button class="btn btn-sm" id="cartBtn" type="button">السلة <span class="badge" id="cartCount" style="background:var(--green-l);color:var(--green-d)">0</span></button>
+      <button class="btn btn-sm" id="logoutBtn" type="button">خروج</button>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="hero">
+    <h1 id="heroTitle">بقالة البيت كاملة، لحد بابك</h1>
+    <p id="heroText">اطلب وادفع كاش عند الاستلام. التوصيل خلال ساعتين في القاهرة.</p>
+  </div>
+
+  <div class="searchbar">
+    <input id="q" type="search" placeholder="دوّر على منتج..." aria-label="بحث">
+  </div>
+  <div class="chips" id="chips"></div>
+
+  <div class="grid" id="products" style="padding-bottom:30px"></div>
+  <p class="muted center" id="empty" hidden>مفيش منتج بالاسم ده.</p>
+</div>
+
+<!-- سلة -->
+<aside class="drawer" id="drawer">
+  <div class="drawer-head"><h3>سلة المشتريات</h3><button class="btn btn-sm" id="closeCart" type="button">إغلاق</button></div>
+  <div class="drawer-body" id="cartBody"></div>
+  <div class="drawer-foot">
+    <div class="row"><span>الإجمالي</span><strong id="cartTotal" style="font-size:1.3rem"></strong></div>
+    <div class="muted small" id="deliveryNote"></div>
+    <button class="btn btn-primary btn-block btn-xl" id="goCheckout" type="button">إتمام الطلب</button>
+  </div>
+</aside>
+<div class="scrim" id="scrim"></div>
+
+<!-- شيك أوت -->
+<div class="modal" id="checkoutModal">
+  <div class="modal-card">
+    <div class="drawer-head"><h3>بيانات التوصيل</h3><button class="btn btn-sm" id="closeCheckout" type="button">إغلاق</button></div>
+    <form class="form-pad" id="checkoutForm">
+      <div class="field"><label>الاسم</label><input name="customerName" required></div>
+      <div class="field"><label>رقم الموبايل</label><input name="phone" required inputmode="tel" placeholder="01xxxxxxxxx"></div>
+      <div class="field"><label>العنوان</label><textarea name="address" required rows="2" placeholder="الحي، الشارع، رقم العمارة"></textarea></div>
+      <div class="field"><label>ملاحظات</label><input name="note" placeholder="اختياري"></div>
+      <div class="field"><label>طريقة الدفع</label>
+        <select name="payment"><option value="cash">كاش عند الاستلام</option><option value="instapay">إنستاباي / تحويل</option></select>
+      </div>
+      <div class="card" id="checkoutSummary" style="background:var(--bg)"></div>
+      <button class="btn btn-primary btn-block btn-xl" type="submit" id="placeBtn">تأكيد الطلب</button>
+    </form>
+  </div>
+</div>
+
+<!-- طلباتي -->
+<div class="modal" id="ordersModal">
+  <div class="modal-card">
+    <div class="drawer-head"><h3>طلباتي</h3><button class="btn btn-sm" id="closeOrders" type="button">إغلاق</button></div>
+    <div class="form-pad" id="ordersBody"></div>
+  </div>
+</div>
+
+<!-- تم -->
+<div class="modal" id="doneModal">
+  <div class="modal-card form-pad center">
+    <div class="big-ok">✅</div>
+    <h3>تم استلام طلبك</h3>
+    <p>رقم الطلب: <strong id="doneCode"></strong></p>
+    <p class="muted">هنكلمك على الرقم اللي كتبته لتأكيد التوصيل.</p>
+    <button class="btn btn-primary btn-block" id="doneClose" type="button">تمام</button>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+<script type="module" src="assets/js/store.js"></script>
+</body>
+</html>
