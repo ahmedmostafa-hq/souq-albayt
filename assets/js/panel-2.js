@@ -5,7 +5,7 @@ import {
   placeOrder, listOrders, updateOrderStatus, listReturns, createReturn,
   listUsers, createStaff, getSettings, saveSettings, SEED_PRODUCTS
 } from './data.js?v=9';
-import { CART_ICON, catIcon } from './icons.js?v=9';
+import { CART_ICON, catIcon, navIcon } from './icons-2.js';
 import { printLabel, barcodeSVG } from './barcode.js?v=9';
 
 const $ = (s) => document.querySelector(s);
@@ -77,7 +77,7 @@ function checkCashierIdentity() {
 
 function buildTabs() {
   const tabs = TABS.filter(t => t.roles.includes(me.role));
-  $('#tabbar').innerHTML = tabs.map(t => `<button data-tab="${t.id}" type="button">${t.label}</button>`).join('');
+  $('#tabbar').innerHTML = tabs.map(t => `<button data-tab="${t.id}" type="button">${navIcon(t.id)}<span>${t.label}</span></button>`).join('');
   $$('#tabbar button').forEach(b => b.onclick = () => activate(b.dataset.tab));
 }
 function activate(id) {
@@ -116,12 +116,12 @@ function renderDashboard() {
 
   $('#lowStock').innerHTML = low.length ? `<div class="tablewrap"><table><tbody>${
     low.slice(0, 8).map(p => `<tr><td>${p.name}</td><td><span class="tag low">${p.stock} ${p.unit}</span></td></tr>`).join('')
-  }</tbody></table></div>` : '<p class="muted">كل حاجة مخزونها تمام.</p>';
+  }</tbody></table></div>` : '<div class="empty"><b>كل حاجة مخزونها تمام</b><span class="small">مفيش منتجات قربت تخلص.</span></div>';
 
   $('#recentSales').innerHTML = orders.length ? `<div class="tablewrap"><table><tbody>${
     orders.slice(0, 6).map(o => `<tr><td><b>${o.code}</b></td><td>${o.customerName || ''}</td><td>${money(o.total)}</td>
       <td><span class="tag ${o.status}">${STATUS[o.status] || o.status}</span></td></tr>`).join('')
-  }</tbody></table></div>` : '<p class="muted">مفيش عمليات لسه.</p>';
+  }</tbody></table></div>` : '<div class="empty"><b>مفيش عمليات لسه</b><span class="small">أول ما تتحصل فاتورة هتظهر هنا.</span></div>';
 }
 
 /* ---------------- POS ---------------- */
@@ -134,7 +134,7 @@ function renderPOS() {
       <span class="n">${p.name}</span>
       <span class="p">${money(p.price)}</span>
       <span class="s">${p.byWeight ? 'بالـ' + p.unit : p.unit} · متبقي ${p.stock}</span>
-    </button>`).join('') || '<p class="muted">مفيش منتجات متاحة</p>';
+    </button>`).join('') || '<div class="empty" style="grid-column:1/-1"><b>مفيش منتجات متاحة</b><span class="small">شوف المخزون أو أضف منتج جديد.</span></div>';
   $('#posList').querySelectorAll('[data-pos]').forEach(b => b.onclick = () => pickProduct(b.dataset.pos));
 
   const items = cartItems();
@@ -142,7 +142,7 @@ function renderPOS() {
   $('#posCart').innerHTML = items.length ? items.map(i => `<div class="cart-line">
       <div class="info"><b>${i.name}</b><span class="muted small">${money(i.price)} × ${qtyTxt(i)}</span></div>
       <div class="qty"><button data-dec="${i.id}" type="button">−</button><span>${qtyTxt(i)}</span><button data-inc="${i.id}" type="button">+</button></div>
-    </div>`).join('') : '<p class="muted">الفاتورة فاضية — دوس على منتج.</p>';
+    </div>`).join('') : '<div class="empty"><b>الفاتورة فاضية</b><span class="small">دوس على منتج من فوق عشان يتحط هنا.</span></div>';
   $('#posCart').querySelectorAll('[data-inc]').forEach(b => b.onclick = () => {
     const p = products.find(x => x.id === b.dataset.inc);
     changeQty(b.dataset.inc, (posCart[b.dataset.inc] || 0) + (p && p.byWeight ? 0.25 : 1));

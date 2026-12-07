@@ -4,172 +4,176 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>متجر تيست — لوحة التشغيل</title>
-<meta name="theme-color" content="#0f7a4f">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/app-11.css">
+<meta name="theme-color" content="#0e6b45">
+<link rel="stylesheet" href="assets/css/app-12.css">
 </head>
 <body>
 
 <div class="topbar">
   <div class="inner">
-    <span class="brand"><span id="brandIcon"></span><span id="storeName">متجر تيست</span></span>
+    <span class="brand"><span class="logo" id="brandIcon"></span><span id="storeName">متجر تيست</span></span>
     <div class="who">
       <span id="whoName"></span>
       <span class="pill" id="rolePill"></span>
-      <button class="btn btn-sm" id="logoutBtn" type="button">خروج</button>
+      <button class="btn btn-sm btn-ghost" id="logoutBtn" type="button">خروج</button>
     </div>
   </div>
 </div>
-<div class="tabbar" id="tabbar"></div>
-<div class="wrap" id="identityWarnWrap" hidden><div class="card" id="identityWarn" style="border:2px solid #b45309;background:#fff7ed"></div></div>
 
-<div class="wrap">
+<div class="shell">
+  <nav class="side" id="tabbar"></nav>
 
-  <!-- لوحة التحكم -->
-  <section class="pane" id="pane-dashboard">
-    <div class="kpis" id="kpis"></div>
-    <div class="card"><h3>تنبيه مخزون قليل</h3><div id="lowStock"></div></div>
-    <div class="card"><h3>آخر العمليات</h3><div id="recentSales"></div></div>
-  </section>
+  <main class="main">
+    <div id="identityWarnWrap" hidden><div class="card" id="identityWarn" style="border-color:#f5c26b;background:#fffaf0"></div></div>
 
-  <!-- البيع -->
-  <section class="pane" id="pane-pos">
-    <div class="searchbar">
-      <input id="posSearch" placeholder="امسح الباركود أو باركود الكرتونة أو اكتب الاسم ثم Enter">
-    </div>
-    <div class="pos-grid" id="posList"></div>
-    <div class="card" style="margin-top:14px">
-      <h3>الفاتورة</h3>
-      <div id="posCart"></div>
-      <button class="btn btn-block btn-sm" id="posClear" type="button" style="margin-top:10px">تفريغ الفاتورة</button>
-    </div>
-    <div class="totalbar">
-      <div class="inner">
-        <div><div class="muted small">الإجمالي</div><div class="amount" id="posTotal">0 ج.م</div></div>
-        <button class="btn btn-primary btn-xl" id="posPay" type="button">تحصيل</button>
+    <!-- لوحة التحكم -->
+    <section class="pane" id="pane-dashboard">
+      <div class="pagehead"><div><h2>لوحة التحكم</h2><p class="sub">نظرة سريعة على النهاردة</p></div></div>
+      <div class="kpis" id="kpis"></div>
+      <div class="card"><h3>تنبيه مخزون قليل</h3><div id="lowStock"></div></div>
+      <div class="card"><h3>آخر العمليات</h3><div id="recentSales"></div></div>
+    </section>
+
+    <!-- البيع -->
+    <section class="pane" id="pane-pos">
+      <div class="pagehead"><div><h2>بيع</h2><p class="sub">امسح الباركود أو دوس على المنتج</p></div></div>
+      <div class="searchbar">
+        <input id="posSearch" placeholder="امسح الباركود أو باركود الكرتونة أو اكتب الاسم ثم Enter">
       </div>
-    </div>
-  </section>
-
-  <!-- الجرد -->
-  <section class="pane" id="pane-inventory">
-    <div class="searchbar"><input id="invSearch" placeholder="بحث بالاسم أو الباركود"></div>
-    <div class="tablewrap">
-      <table><thead><tr><th>المنتج</th><th>الباركود</th><th>المخزون</th><th>تعديل سريع</th></tr></thead>
-      <tbody id="invBody"></tbody></table>
-    </div>
-  </section>
-
-  <!-- المنتجات -->
-  <section class="pane" id="pane-products">
-    <div class="row" style="margin-bottom:12px">
-      <input id="prodSearch" placeholder="بحث عن منتج" style="max-width:320px">
-      <div style="display:flex;gap:8px">
-        <button class="btn" id="seedBtn" type="button" hidden>تحميل منتجات تجريبية</button>
-        <button class="btn btn-primary" id="addProd" type="button">+ منتج جديد</button>
+      <div class="pos-grid" id="posList"></div>
+      <div class="card" style="margin-top:14px">
+        <h3>الفاتورة</h3>
+        <div id="posCart"></div>
+        <button class="btn btn-block btn-sm" id="posClear" type="button" style="margin-top:12px">تفريغ الفاتورة</button>
       </div>
-    </div>
-    <div class="tablewrap">
-      <table><thead><tr><th>المنتج</th><th>القسم</th><th>السعر</th><th>المخزون</th><th>الباركود</th><th></th></tr></thead>
-      <tbody id="prodBody"></tbody></table>
-    </div>
-  </section>
-
-  <!-- الطلبات -->
-  <section class="pane" id="pane-orders">
-    <div class="row" style="margin-bottom:12px">
-      <h2 style="margin:0">الطلبات</h2>
-      <select id="ordFilter" style="max-width:220px">
-        <option value="">كل الحالات</option>
-        <option value="new">جديد</option>
-        <option value="preparing">قيد التجهيز</option>
-        <option value="delivered">تم التسليم</option>
-        <option value="returned">مرتجع</option>
-        <option value="canceled">ملغي</option>
-      </select>
-    </div>
-    <div class="tablewrap">
-      <table><thead><tr><th>الكود</th><th>العميل</th><th>الإجمالي</th><th>الكاشير</th><th>الحالة</th><th>التاريخ</th></tr></thead>
-      <tbody id="ordBody"></tbody></table>
-    </div>
-  </section>
-
-  <!-- المرتجعات -->
-  <section class="pane" id="pane-returns">
-    <h2>المرتجعات</h2>
-    <p class="muted">اختار الفاتورة اللي فيها مرتجع، حدد الأصناف والكمية، واضغط تنفيذ — المخزون بيرجع لوحده.</p>
-    <div class="tablewrap">
-      <table><thead><tr><th>الفاتورة</th><th>العميل</th><th>الإجمالي</th><th>التاريخ</th><th></th></tr></thead>
-      <tbody id="retBody"></tbody></table>
-    </div>
-    <h3 style="margin-top:20px">آخر المرتجعات</h3>
-    <div class="tablewrap"><table><thead><tr><th>الكود</th><th>الفاتورة</th><th>القيمة</th><th>بواسطة</th><th>التاريخ</th></tr></thead>
-    <tbody id="retLog"></tbody></table></div>
-  </section>
-
-  <!-- التقارير -->
-  <section class="pane" id="pane-reports">
-    <div class="row" style="margin-bottom:12px">
-      <h2 style="margin:0">التقارير</h2>
-      <select id="repRange" style="max-width:200px">
-        <option value="1">النهاردة</option>
-        <option value="7">آخر 7 أيام</option>
-        <option value="30" selected>آخر 30 يوم</option>
-      </select>
-    </div>
-    <div class="kpis" id="repKpis"></div>
-    <div class="card"><h3>المبيعات حسب الكاشير</h3><div id="repCashier"></div></div>
-    <div class="card"><h3>أكتر المنتجات مبيعًا</h3><div id="repTop"></div></div>
-  </section>
-
-  <!-- المستخدمين -->
-  <section class="pane" id="pane-users">
-    <h2>المستخدمين</h2>
-    <div class="card">
-      <h3>إضافة حساب</h3>
-      <form id="userForm">
-        <div class="field"><label>الاسم</label><input name="name" required></div>
-        <div class="field"><label>الإيميل</label><input name="email" type="email" required></div>
-        <div class="field"><label>الباسورد (6 حروف على الأقل)</label><input name="password" type="password" required minlength="6"></div>
-        <div class="field"><label>الصلاحية</label>
-          <select name="role">
-            <option value="sales">كاشير (بيع)</option>
-            <option value="inventory">جرد (مخزون)</option>
-            <option value="admin">مدير (كل حاجة)</option>
-          </select>
+      <div class="totalbar">
+        <div class="inner">
+          <div><div class="muted small">الإجمالي</div><div class="amount" id="posTotal">0 ج.م</div></div>
+          <button class="btn btn-primary btn-xl" id="posPay" type="button">تحصيل</button>
         </div>
-        <button class="btn btn-primary btn-block" type="submit">إنشاء الحساب</button>
-        <p class="muted small" id="userMsg"></p>
-      </form>
-    </div>
-    <div class="tablewrap"><table><thead><tr><th>الاسم</th><th>الإيميل</th><th>الصلاحية</th></tr></thead>
-      <tbody id="usersBody"></tbody></table></div>
-  </section>
+      </div>
+    </section>
 
-  <!-- الإعدادات -->
-  <section class="pane" id="pane-settings">
-    <h2>إعدادات المتجر</h2>
-    <div class="card">
-      <form id="settingsForm">
-        <div class="field"><label>اسم المتجر</label><input name="storeName" required></div>
-        <div class="field"><label>الوصف</label><input name="tagline"></div>
-        <div class="field"><label>تليفون المتجر</label><input name="phone"></div>
-        <div class="field"><label>العنوان</label><input name="address"></div>
-        <div class="field"><label>رسوم التوصيل</label><input name="deliveryFee" type="number" min="0"></div>
-        <div class="field"><label>توصيل مجاني فوق</label><input name="freeDeliveryOver" type="number" min="0"></div>
-        <div class="field"><label>حد تنبيه المخزون</label><input name="lowStockThreshold" type="number" min="0"></div>
-        <button class="btn btn-primary btn-block" type="submit">حفظ</button>
-        <p class="muted small" id="setMsg"></p>
-      </form>
-    </div>
-  </section>
+    <!-- الجرد -->
+    <section class="pane" id="pane-inventory">
+      <div class="pagehead"><div><h2>جرد</h2><p class="sub">المخزون الحالي وتعديل سريع</p></div></div>
+      <div class="searchbar"><input id="invSearch" placeholder="بحث بالاسم أو الباركود"></div>
+      <div class="tablewrap">
+        <table><thead><tr><th>المنتج</th><th>الباركود</th><th>المخزون</th><th>تعديل سريع</th></tr></thead>
+        <tbody id="invBody"></tbody></table>
+      </div>
+    </section>
+
+    <!-- المنتجات -->
+    <section class="pane" id="pane-products">
+      <div class="pagehead">
+        <div><h2>المنتجات</h2><p class="sub">إضافة وتعديل الأصناف والأسعار</p></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <input id="prodSearch" placeholder="بحث عن منتج" style="max-width:240px">
+          <button class="btn" id="seedBtn" type="button" hidden>تحميل منتجات تجريبية</button>
+          <button class="btn btn-primary" id="addProd" type="button">+ منتج جديد</button>
+        </div>
+      </div>
+      <div class="tablewrap">
+        <table><thead><tr><th>المنتج</th><th>القسم</th><th>السعر</th><th>المخزون</th><th>الباركود</th><th></th></tr></thead>
+        <tbody id="prodBody"></tbody></table>
+      </div>
+    </section>
+
+    <!-- الطلبات -->
+    <section class="pane" id="pane-orders">
+      <div class="pagehead">
+        <div><h2>الطلبات</h2><p class="sub">طلبات العملاء من المتجر</p></div>
+        <select id="ordFilter" style="max-width:220px">
+          <option value="">كل الحالات</option>
+          <option value="new">جديد</option>
+          <option value="preparing">قيد التجهيز</option>
+          <option value="delivered">تم التسليم</option>
+          <option value="returned">مرتجع</option>
+          <option value="canceled">ملغي</option>
+        </select>
+      </div>
+      <div class="tablewrap">
+        <table><thead><tr><th>الكود</th><th>العميل</th><th>الإجمالي</th><th>الكاشير</th><th>الحالة</th><th>التاريخ</th></tr></thead>
+        <tbody id="ordBody"></tbody></table>
+      </div>
+    </section>
+
+    <!-- المرتجعات -->
+    <section class="pane" id="pane-returns">
+      <div class="pagehead"><div><h2>المرتجعات</h2><p class="sub">اختار الفاتورة، حدد الأصناف والكمية، والمخزون بيرجع لوحده</p></div></div>
+      <div class="tablewrap">
+        <table><thead><tr><th>الفاتورة</th><th>العميل</th><th>الإجمالي</th><th>التاريخ</th><th></th></tr></thead>
+        <tbody id="retBody"></tbody></table>
+      </div>
+      <h3 style="margin:22px 0 12px">آخر المرتجعات</h3>
+      <div class="tablewrap"><table><thead><tr><th>الكود</th><th>الفاتورة</th><th>القيمة</th><th>بواسطة</th><th>التاريخ</th></tr></thead>
+      <tbody id="retLog"></tbody></table></div>
+    </section>
+
+    <!-- التقارير -->
+    <section class="pane" id="pane-reports">
+      <div class="pagehead">
+        <div><h2>التقارير</h2><p class="sub">أرقام المبيعات والأداء</p></div>
+        <select id="repRange" style="max-width:200px">
+          <option value="1">النهاردة</option>
+          <option value="7">آخر 7 أيام</option>
+          <option value="30" selected>آخر 30 يوم</option>
+        </select>
+      </div>
+      <div class="kpis" id="repKpis"></div>
+      <div class="card"><h3>المبيعات حسب الكاشير</h3><div id="repCashier"></div></div>
+      <div class="card"><h3>أكتر المنتجات مبيعًا</h3><div id="repTop"></div></div>
+    </section>
+
+    <!-- المستخدمين -->
+    <section class="pane" id="pane-users">
+      <div class="pagehead"><div><h2>المستخدمين</h2><p class="sub">حسابات الموظفين والصلاحيات</p></div></div>
+      <div class="card">
+        <h3>إضافة حساب</h3>
+        <form id="userForm">
+          <div class="field"><label>الاسم</label><input name="name" required></div>
+          <div class="field"><label>الإيميل</label><input name="email" type="email" required></div>
+          <div class="field"><label>الباسورد (6 حروف على الأقل)</label><input name="password" type="password" required minlength="6"></div>
+          <div class="field"><label>الصلاحية</label>
+            <select name="role">
+              <option value="sales">كاشير (بيع)</option>
+              <option value="inventory">جرد (مخزون)</option>
+              <option value="admin">مدير (كل حاجة)</option>
+            </select>
+          </div>
+          <button class="btn btn-primary btn-block" type="submit">إنشاء الحساب</button>
+          <p class="muted small" id="userMsg"></p>
+        </form>
+      </div>
+      <div class="tablewrap"><table><thead><tr><th>الاسم</th><th>الإيميل</th><th>الصلاحية</th></tr></thead>
+        <tbody id="usersBody"></tbody></table></div>
+    </section>
+
+    <!-- الإعدادات -->
+    <section class="pane" id="pane-settings">
+      <div class="pagehead"><div><h2>إعدادات المتجر</h2><p class="sub">بيانات المتجر والتوصيل</p></div></div>
+      <div class="card">
+        <form id="settingsForm">
+          <div class="field"><label>اسم المتجر</label><input name="storeName" required></div>
+          <div class="field"><label>الوصف</label><input name="tagline"></div>
+          <div class="field"><label>تليفون المتجر</label><input name="phone"></div>
+          <div class="field"><label>العنوان</label><input name="address"></div>
+          <div class="field"><label>رسوم التوصيل</label><input name="deliveryFee" type="number" min="0"></div>
+          <div class="field"><label>توصيل مجاني فوق</label><input name="freeDeliveryOver" type="number" min="0"></div>
+          <div class="field"><label>حد تنبيه المخزون</label><input name="lowStockThreshold" type="number" min="0"></div>
+          <button class="btn btn-primary btn-block" type="submit">حفظ</button>
+          <p class="muted small" id="setMsg"></p>
+        </form>
+      </div>
+    </section>
+  </main>
 </div>
 
 <!-- مودال منتج -->
 <div class="modal" id="prodModal">
   <div class="modal-card">
-    <div class="drawer-head"><h3 id="prodTitle">منتج</h3><button class="btn btn-sm" id="closeProd" type="button">إغلاق</button></div>
+    <div class="drawer-head"><h3 id="prodTitle">منتج</h3><button class="btn btn-sm btn-ghost" id="closeProd" type="button">إغلاق</button></div>
     <form class="form-pad" id="prodForm">
       <input type="hidden" name="id">
       <div class="field"><label>اسم المنتج</label><input name="name" required></div>
@@ -186,7 +190,7 @@
       <div class="field"><label>الباركود (سيبه فاضي والنظام يولد واحد)</label><input name="barcode"></div>
       <div class="field"><label>عدد الوحدات في الكرتونة (مثال: 24)</label><input name="unitsPerCarton" type="number" min="0" step="1" placeholder="0 = مفيش كرتونة"></div>
       <div class="field"><label>باركود الكرتونة (سيبه فاضي والنظام يولد واحد)</label><input name="cartonBarcode"></div>
-      <div class="field"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="byWeight" style="width:auto"> بيتباع بالوزن/اللتر (كيلو، جرام، لتر)</label></div>
+      <div class="field"><label style="display:flex;gap:10px;align-items:center"><input type="checkbox" name="byWeight" style="width:auto"> بيتباع بالوزن/اللتر (كيلو، جرام، لتر)</label></div>
       <button class="btn btn-primary btn-block btn-xl" type="submit">حفظ</button>
     </form>
   </div>
@@ -196,7 +200,7 @@
 <div class="modal" id="qtyModal">
   <div class="modal-card form-pad">
     <h3 id="qtyName">الكمية</h3>
-    <div class="row" style="flex-wrap:wrap;gap:8px;margin:12px 0">
+    <div class="row" style="flex-wrap:wrap;gap:8px;margin:14px 0">
       <button class="btn" data-q="0.25" type="button">ربع</button>
       <button class="btn" data-q="0.5" type="button">نص</button>
       <button class="btn" data-q="0.75" type="button">تلات أرباع</button>
@@ -223,7 +227,7 @@
 <!-- مودال مرتجع -->
 <div class="modal" id="retModal">
   <div class="modal-card">
-    <div class="drawer-head"><h3 id="retTitle">مرتجع</h3><button class="btn btn-sm" id="closeRet" type="button">إغلاق</button></div>
+    <div class="drawer-head"><h3 id="retTitle">مرتجع</h3><button class="btn btn-sm btn-ghost" id="closeRet" type="button">إغلاق</button></div>
     <div class="form-pad">
       <div id="retItems"></div>
       <div class="field" style="margin-top:12px"><label>السبب</label><input id="retReason" placeholder="تالف / العميل غيّر رأيه"></div>

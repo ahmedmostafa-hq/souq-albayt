@@ -1,6 +1,6 @@
 // متجر العميل
 import { listProducts, getSettings, placeOrder, currentProfile, signOut, listMyOrders, usingFirebase } from './data.js?v=9';
-import { catIcon, CART_ICON } from './icons.js?v=9';
+import { catIcon, CART_ICON } from './icons-2.js';
 
 const $ = (s) => document.querySelector(s);
 const CART_KEY = 'souq_cart_v2';

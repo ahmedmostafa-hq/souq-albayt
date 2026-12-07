@@ -1,6 +1,6 @@
 // شاشة الدخول الموحدة
 import { signIn, registerCustomer, currentProfile, roleHome, usingFirebase, DEMO_ACCOUNTS, ROLES } from './data.js?v=9';
-import { CART_ICON } from './icons.js?v=9';
+import { CART_ICON } from './icons-2.js';
 import { getSettings } from './data.js?v=9';
 
 const $ = (s) => document.querySelector(s);
