@@ -297,3 +297,16 @@ insert into public.products (name, category, price, cost, stock, unit, by_weight
 ('لانشون','لحوم',140,118,12,'كيلو',true,'200100001028',0,null),
 ('لحمة بقري','لحوم',380,340,10,'كيلو',true,'200100001029',0,null)
 on conflict (barcode) do nothing;
+
+-- ---------- grants (Supabase roles) ----------
+grant usage on schema public to anon, authenticated;
+grant select on public.products, public.settings to anon;
+grant select, insert, update, delete on
+  public.products, public.sales, public.sale_items, public.returns, public.return_items, public.profiles, public.settings
+  to authenticated;
+grant usage, select on sequence public.sale_seq to authenticated;
+grant execute on function public.my_role() to anon, authenticated;
+grant execute on function public.is_staff() to anon, authenticated;
+grant execute on function public.is_admin() to anon, authenticated;
+grant execute on function public.place_sale(jsonb, text, text, text, text, text, text, numeric) to authenticated;
+grant execute on function public.create_return(uuid, jsonb, text) to authenticated;
