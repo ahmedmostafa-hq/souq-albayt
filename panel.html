@@ -92,11 +92,12 @@
           <option value="delivered">تم التسليم</option>
           <option value="returned">مرتجع</option>
           <option value="canceled">ملغي</option>
+          <option value="__transfer">بانتظار تأكيد التحويل</option>
         </select>
       </div>
       <div id="newOrdersAlert" hidden></div>
       <div class="tablewrap">
-        <table><thead><tr><th>الكود</th><th>العميل</th><th>الإجمالي</th><th>الكاشير</th><th>الحالة</th><th>التاريخ</th></tr></thead>
+        <table><thead><tr><th>الكود</th><th>العميل</th><th>الإجمالي والدفع</th><th>الكاشير</th><th>الحالة</th><th>التاريخ</th></tr></thead>
         <tbody id="ordBody"></tbody></table>
       </div>
     </section>
@@ -163,6 +164,7 @@
           <div class="field"><label>العنوان</label><input name="address"></div>
           <div class="field"><label>رسوم التوصيل</label><input name="deliveryFee" type="number" min="0"></div>
           <div class="field"><label>توصيل مجاني فوق</label><input name="freeDeliveryOver" type="number" min="0"></div>
+          <div class="field"><label>رقم التحويل (إنستاباي / محفظة)</label><input name="transferNumber" inputmode="tel" required placeholder="01124680211"></div>
           <div class="field"><label>حد تنبيه المخزون</label><input name="lowStockThreshold" type="number" min="0"></div>
           <button class="btn btn-primary btn-block" type="submit">حفظ</button>
           <p class="muted small" id="setMsg"></p>
@@ -239,6 +241,6 @@
 </div>
 
 <div class="toast" id="toast" hidden></div>
-<script type="module" src="assets/js/panel-4.js"></script>
+<script type="module" src="assets/js/panel-5.js"></script>
 </body>
 </html>

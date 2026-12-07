@@ -62,7 +62,24 @@
       <div class="field"><label>العنوان</label><textarea name="address" required rows="2" placeholder="الحي، الشارع، رقم العمارة"></textarea></div>
       <div class="field"><label>ملاحظات</label><input name="note" placeholder="اختياري"></div>
       <div class="field"><label>طريقة الدفع</label>
-        <select name="payment"><option value="cash">كاش عند الاستلام</option><option value="instapay">إنستاباي / تحويل</option></select>
+        <select name="payment" id="payMethod"><option value="cash">كاش عند الاستلام</option><option value="instapay">إنستاباي / تحويل</option></select>
+      </div>
+      <div class="card card-flat" id="transferBox" hidden style="border-color:#bfe3c9;background:#f4fbf5">
+        <b>التحويل على إنستاباي / محفظة</b>
+        <div class="small" style="margin:6px 0">حوّل <b id="trAmount">—</b> بالظبط على الرقم:</div>
+        <div class="row" style="align-items:center;gap:8px">
+          <strong id="trNumber" dir="ltr" style="font-size:22px;letter-spacing:1px">01124680211</strong>
+          <button class="btn btn-sm" id="copyTr" type="button">انسخ الرقم</button>
+        </div>
+        <ol class="small muted" style="margin:8px 18px 0 0;padding:0">
+          <li>افتح تطبيق البنك أو المحفظة وحوّل المبلغ بالظبط على الرقم اللي فوق.</li>
+          <li>خد سكرين شوت لإيصال التحويل.</li>
+          <li>ارفع الصورة هنا قبل ما تأكد الطلب.</li>
+        </ol>
+        <div class="field" style="margin-top:10px"><label>صورة التحويل (سكرين شوت)</label>
+          <input type="file" name="receipt" id="receiptFile" accept="image/*">
+        </div>
+        <div class="small muted">طلبك هيتسجل «بانتظار تأكيد التحويل» لحد ما نتأكد من الصورة.</div>
       </div>
       <div class="card card-mint card-flat" id="checkoutSummary"></div>
       <button class="btn btn-primary btn-block btn-xl" type="submit" id="placeBtn">تأكيد الطلب</button>
@@ -84,6 +101,7 @@
     <div class="big-ok">✅</div>
     <h3>تم استلام طلبك</h3>
     <p>رقم الطلب: <strong id="doneCode"></strong></p>
+    <div id="doneNote" hidden style="margin-bottom:10px"></div>
     <p class="muted">هنكلمك على الرقم اللي كتبته لتأكيد التوصيل.</p>
     <a class="btn btn-primary btn-block btn-xl" id="waOrder" target="_blank" rel="noopener" style="margin-bottom:8px">ابعت الطلب على واتساب</a>
     <button class="btn btn-block" id="doneClose" type="button">تمام</button>
@@ -91,6 +109,6 @@
 </div>
 
 <div class="toast" id="toast" hidden></div>
-<script type="module" src="assets/js/store-5.js"></script>
+<script type="module" src="assets/js/store-6.js"></script>
 </body>
 </html>
