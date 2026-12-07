@@ -94,6 +94,7 @@
           <option value="canceled">ملغي</option>
         </select>
       </div>
+      <div id="newOrdersAlert" hidden></div>
       <div class="tablewrap">
         <table><thead><tr><th>الكود</th><th>العميل</th><th>الإجمالي</th><th>الكاشير</th><th>الحالة</th><th>التاريخ</th></tr></thead>
         <tbody id="ordBody"></tbody></table>
@@ -158,7 +159,7 @@
         <form id="settingsForm">
           <div class="field"><label>اسم المتجر</label><input name="storeName" required></div>
           <div class="field"><label>الوصف</label><input name="tagline"></div>
-          <div class="field"><label>تليفون المتجر</label><input name="phone"></div>
+          <div class="field"><label>رقم واتساب الطلبات (بيتبعت عليه الطلب)</label><input name="phone" placeholder="+201124680211"></div>
           <div class="field"><label>العنوان</label><input name="address"></div>
           <div class="field"><label>رسوم التوصيل</label><input name="deliveryFee" type="number" min="0"></div>
           <div class="field"><label>توصيل مجاني فوق</label><input name="freeDeliveryOver" type="number" min="0"></div>
@@ -238,6 +239,6 @@
 </div>
 
 <div class="toast" id="toast" hidden></div>
-<script type="module" src="assets/js/panel-3.js"></script>
+<script type="module" src="assets/js/panel-4.js"></script>
 </body>
 </html>
