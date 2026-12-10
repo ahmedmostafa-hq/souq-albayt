@@ -23,7 +23,7 @@ function renderChips() {
   $('#chips').querySelectorAll('[data-c]').forEach(b => b.onclick = () => { activeCat = b.dataset.c; renderChips(); render(); });
 }
 
-const imgSrc = (p) => (p && p.image) ? p.image : `assets/img/products/${p.barcode}.jpg`;
+const imgSrc = (p) => (p && p.image) ? p.image : `assets/img/products/${p.barcode}.jpg?v=2`;
 
 /* ---------- بحث ذكي: تطبيع عربي + أخطاء إملائية + كلمات بديلة ---------- */
 const AR_MAP = { 'أ': 'ا', 'إ': 'ا', 'آ': 'ا', 'ٱ': 'ا', 'ى': 'ي', 'ة': 'ه', 'ؤ': 'و', 'ئ': 'ي' };

@@ -14,7 +14,7 @@ import { printLabel, barcodeSVG } from './barcode.js?v=9';
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
-const imgSrc = (x) => (x && x.image) ? x.image : `assets/img/products/${x.barcode}.jpg`;
+const imgSrc = (x) => (x && x.image) ? x.image : `assets/img/products/${x.barcode}.jpg?v=2`;
 let me = null, products = [], orders = [], returns = [], users = [], settings = {};
 const CART_KEY = 'souq_pos_cart';
 let posCart = {};
